@@ -101,8 +101,10 @@ the staged bundle. The preview identifies the developer. Never upload it or use 
    stable release. Keep all required notices and corresponding source
    (including build scripts and applicable model sources) available.
 
-Sparkle asks permission for automatic checks on the second launch. The app
-menu also allows manual checks and changes to this preference. The app
+Sparkle asks permission for automatic checks on the second launch. The
+waveform menu also allows manual checks. Under **Automatic updates**, users
+can enable automatic installation once scheduled checks are on. Sparkle
+stores both preferences. The app preserves these choices on launch. The app
 requires signed feeds bound to its bundle identifier and verifies signed
 downloads before extraction. No background service hosts an update catalog.
 

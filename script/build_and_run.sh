@@ -67,8 +67,9 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>TinyVoice</string>
 <key>CFBundleIdentifier</key><string>local.tinyvoce.beam8</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>7</string>
-<key>CFBundleShortVersionString</key><string>0.6.1</string>
+<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>0.6.2</string>
+<key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSMicrophoneUsageDescription</key><string>Tiny Voice uses the microphone to transcribe your voice on this Mac.</string>
@@ -122,7 +123,7 @@ case "$mode" in
         trap 'rm -f "$tmp"/{voice.aiff,voice.wav,result.json}; rmdir "$tmp"' EXIT
         say -v Samantha -o "$tmp/voice.aiff" 'Tomorrow morning I am taking the train to London. This is a sample recording for the speech recognition test.'
         afconvert -f WAVE -d LEI16@16000 -c 1 "$tmp/voice.aiff" "$tmp/voice.wav"
-        open -n -g "$app" --args -TestPacks "$PWD/.build/models" -TestWav "$tmp/voice.wav" -TestOutput "$tmp/result.json"
+        open -n -g "$app" --args -TestMenu YES -SetupComplete YES -TestPacks "$PWD/.build/models" -TestWav "$tmp/voice.wav" -TestOutput "$tmp/result.json"
         for ((i=0;i<300;i++)); do
             if [[ -s "$tmp/result.json" ]]; then
                 cat "$tmp/result.json"

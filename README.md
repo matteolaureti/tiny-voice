@@ -131,6 +131,13 @@ Portuguese or Spanish, with English as the fallback.
 
 </details>
 
+## A waveform in the menu bar
+
+Starting with 0.6.2, Tiny Voice opens the guide on first launch and stays in
+the menu bar after setup. Click the waveform to copy the last transcript,
+manage languages, open a WAV file or change **Settings**. Closing the window
+keeps the shortcut active. Choose **Quit Tiny Voice** to stop the app.
+
 ## Install and set up
 
 1. Expand the ZIP or open the DMG. Drag **Tiny Voice** into Applications
@@ -143,6 +150,16 @@ Portuguese or Spanish, with English as the fallback.
 
 Already used an earlier build? Tiny Voice remembers completed setup.
 Open **Settings → Show guide** to walk through it again.
+
+### Get updates
+
+On 0.6.1, open the app and choose **Tiny Voice → Check for Updates…**.
+From 0.6.2 onward, choose **Check for Updates…** from the waveform menu.
+
+To update in the background, open **Automatic updates** and turn on
+**Check for Updates Automatically**. Enable **Install Updates Automatically**
+to let Sparkle download and install updates. Leave installation off to
+review each update yourself.
 
 ## Language packs and privacy
 

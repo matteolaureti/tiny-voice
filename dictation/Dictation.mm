@@ -48,7 +48,7 @@ static NSTextField *label(NSView *view, NSRect r, NSString *text, CGFloat size, 
 @end
 
 enum State { Loading, Ready, Recording, Tail, Processing, Replaying };
-@interface Controller : NSObject <NSApplicationDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, NSMenuDelegate>
+@interface Controller : NSObject <NSApplicationDelegate, NSWindowDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, NSMenuDelegate>
 - (void)press:(BOOL)down source:(NSInteger)source;
 @end
 static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *context) {
@@ -61,10 +61,15 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     return noErr;
 }
 
+#if TV_SPARKLE
+@interface Controller () <SPUStandardUserDriverDelegate>
+@end
+#endif
+
 @implementation Controller {
 #if TV_SPARKLE
     SPUStandardUpdaterController *_updateController;
-    NSMenuItem *_checkUpdates, *_automaticChecks;
+    NSMenuItem *_checkUpdates, *_automaticChecks, *_automaticInstalls;
 #endif
     NSWindow *_window, *_sheet;
     NSPanel *_notices;
@@ -83,7 +88,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSDictionary *_downloading;
     NSPopUpButton *_languages;
     NSButton *_copy, *_settings;
-    NSMenuItem *_open, *_prefs;
+    NSMenuItem *_open, *_prefs, *_menuCopy, *_menuPacks;
     VoiceOverlay *_overlay;
     Insertion *_insertion;
     BOOL _accepting;
@@ -108,43 +113,19 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSString *_testOutput;
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
-    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
     [NSUserDefaults.standardUserDefaults
         registerDefaults:@{@"Live" : @YES, @"Insert" : @YES, @"AutoCopy" : @YES}];
     _overlay = [VoiceOverlay new];
     NSMenu *bar = [NSMenu new];
     NSMenuItem *app = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""];
-    NSMenu *main = [NSMenu new];
-    main.autoenablesItems = NO;
-    [main addItemWithTitle:TV(@"About Tiny Voice")
-                    action:@selector(orderFrontStandardAboutPanel:)
-             keyEquivalent:@""]
-        .target = NSApp;
-#if TV_SPARKLE
-    _updateController = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:NO
-                                                           updaterDelegate:nil
-                                                        userDriverDelegate:nil];
-    _checkUpdates = [main addItemWithTitle:TV(@"Check for Updates…")
-                                    action:@selector(checkForUpdates:)
-                             keyEquivalent:@""];
-    _checkUpdates.target = _updateController;
-    main.delegate = self;
-    _automaticChecks = [main addItemWithTitle:TV(@"Check for Updates Automatically")
-                                       action:@selector(toggleUpdates:)
-                                keyEquivalent:@""];
-    _automaticChecks.target = self;
-#endif
-    [main addItemWithTitle:TV(@"License and notices") action:@selector(notices:) keyEquivalent:@""].target =
-        self;
-    [main addItem:NSMenuItem.separatorItem];
-    _prefs = [main addItemWithTitle:TV(@"Settings…") action:@selector(settings:) keyEquivalent:@","];
-    _prefs.target = self;
-    _open = [main addItemWithTitle:TV(@"Open WAV…") action:@selector(choose:) keyEquivalent:@"o"];
-    _open.target = self;
-    [main addItem:NSMenuItem.separatorItem];
-    [main addItemWithTitle:TV(@"Hide Tiny Voice") action:@selector(hide:) keyEquivalent:@"h"];
-    [main addItemWithTitle:TV(@"Quit Tiny Voice") action:@selector(terminate:) keyEquivalent:@"q"];
-    app.submenu = main;
+    // Keep responder-chain shortcuts available while an accessory window is key.
+    NSMenu *windowActions = [NSMenu new];
+    [windowActions addItemWithTitle:TV(@"Settings…") action:@selector(settings:) keyEquivalent:@","].target = self;
+    [windowActions addItemWithTitle:TV(@"Open WAV…") action:@selector(choose:) keyEquivalent:@"o"].target = self;
+    [windowActions addItemWithTitle:TV(@"Close") action:@selector(performClose:) keyEquivalent:@"w"];
+    [windowActions addItemWithTitle:TV(@"Hide Tiny Voice") action:@selector(hide:) keyEquivalent:@"h"];
+    [windowActions addItemWithTitle:TV(@"Quit Tiny Voice") action:@selector(terminate:) keyEquivalent:@"q"];
+    app.submenu = windowActions;
     NSMenuItem *edit = [bar addItemWithTitle:TV(@"Edit") action:nil keyEquivalent:@""];
     NSMenu *actions = [[NSMenu alloc] initWithTitle:TV(@"Edit")];
     [actions addItemWithTitle:TV(@"Copy") action:@selector(copy:) keyEquivalent:@"c"];
@@ -152,18 +133,16 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [actions addItemWithTitle:TV(@"Select All") action:@selector(selectAll:) keyEquivalent:@"a"];
     edit.submenu = actions;
     NSApp.mainMenu = bar;
-#if TV_SPARKLE
-    [_updateController startUpdater];
-#endif
     _window = [[NSWindow alloc]
         initWithContentRect:NSMakeRect(0, 0, 556, 424)
                   styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
-                            NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskFullSizeContentView
+                            NSWindowStyleMaskFullSizeContentView
                     backing:NSBackingStoreBuffered
                       defer:NO];
     _window.titlebarAppearsTransparent = YES;
     _window.titleVisibility = NSWindowTitleHidden;
     _window.restorable = NO;
+    _window.delegate = self;
     _window.title = @"Tiny Voice";
     _window.releasedWhenClosed = NO;
     [_window center];
@@ -256,9 +235,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _icon = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
     _icon.button.image = [NSImage imageWithSystemSymbolName:@"waveform"
                                    accessibilityDescription:@"Tiny Voice"];
-    _icon.button.target = self;
-    _icon.button.action = @selector(show:);
-    _icon.button.toolTip = TV(@"Show Tiny Voice");
+    _icon.button.toolTip = @"Tiny Voice";
+    _icon.menu = [self statusMenu];
     _hold.accessibilityLabel = TV(@"Hold to dictate");
     _hold.toolTip = TV(@"Hold to dictate");
 #if TV_REPLAY_TEST
@@ -275,9 +253,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _hold.accessibilityLabel = _hold.title;
     [self controls:NO];
     if (!_testOutput) {
-        if (![NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"])
+        if (![NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"]) {
             [self configure:YES];
-        [self show:nil];
+            [self show:nil];
+        }
     }
     auto attr = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0);
     _work = dispatch_queue_create("local.tinyvoce.recognizer", attr);
@@ -305,17 +284,104 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       });
     });
 }
+- (NSMenu *)statusMenu {
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Tiny Voice"];
+    menu.autoenablesItems = NO;
+    menu.delegate = self;
+    [menu addItemWithTitle:TV(@"Show Tiny Voice") action:@selector(show:) keyEquivalent:@""].target = self;
+    _menuCopy = [menu addItemWithTitle:TV(@"Copy transcript") action:@selector(copyText:) keyEquivalent:@""];
+    _menuCopy.target = self;
+    _open = [menu addItemWithTitle:TV(@"Open WAV…") action:@selector(choose:) keyEquivalent:@"o"];
+    _open.target = self;
+    [menu addItem:NSMenuItem.separatorItem];
+    _prefs = [menu addItemWithTitle:TV(@"Settings…") action:@selector(settings:) keyEquivalent:@","];
+    _prefs.target = self;
+    _menuPacks = [menu addItemWithTitle:TV(@"Manage language packs") action:@selector(openPacks:) keyEquivalent:@""];
+    _menuPacks.target = self;
+    [menu addItem:NSMenuItem.separatorItem];
 #if TV_SPARKLE
+    _updateController = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:NO
+                                                                     updaterDelegate:nil
+                                                                  userDriverDelegate:self];
+    _checkUpdates = [menu addItemWithTitle:TV(@"Check for Updates…") action:@selector(checkForUpdates:)
+                             keyEquivalent:@""];
+    _checkUpdates.target = _updateController;
+    NSMenuItem *options = [menu addItemWithTitle:TV(@"Automatic updates") action:nil keyEquivalent:@""];
+    NSMenu *updates = [[NSMenu alloc] initWithTitle:options.title];
+    options.submenu = updates;
+    updates.delegate = self;
+    updates.autoenablesItems = NO;
+    _automaticChecks = [updates addItemWithTitle:TV(@"Check for Updates Automatically")
+                                          action:@selector(toggleUpdates:) keyEquivalent:@""];
+    _automaticChecks.target = self;
+    _automaticInstalls = [updates addItemWithTitle:TV(@"Install Updates Automatically")
+                                            action:@selector(toggleInstalls:) keyEquivalent:@""];
+    _automaticInstalls.target = self;
+    [_updateController startUpdater];
+    [menu addItem:NSMenuItem.separatorItem];
+#endif
+    [menu addItemWithTitle:TV(@"About Tiny Voice") action:@selector(about:) keyEquivalent:@""].target = self;
+    [menu addItemWithTitle:TV(@"License and notices") action:@selector(notices:) keyEquivalent:@""].target = self;
+    [menu addItem:NSMenuItem.separatorItem];
+    [menu addItemWithTitle:TV(@"Quit Tiny Voice") action:@selector(terminate:) keyEquivalent:@"q"].target = NSApp;
+    return menu;
+}
+- (void)about:(id)sender {
+    [NSApp activate];
+    [NSApp orderFrontStandardAboutPanel:sender];
+}
+- (void)openPacks:(id)sender {
+    if (!_manage.enabled || _sheet || _setup)
+        return;
+    [self show:nil];
+    [self packSheet:sender];
+}
 - (void)menuNeedsUpdate:(NSMenu *)menu {
+    _menuCopy.enabled = _copy.enabled && _text.string.length > 0;
+    _menuPacks.enabled = _manage.enabled && !_sheet && !_setup;
+    _prefs.enabled = !_sheet && (_setup || _settings.enabled);
+#if TV_SPARKLE
     _checkUpdates.enabled = _updateController.updater.canCheckForUpdates;
     _automaticChecks.state = _updateController.updater.automaticallyChecksForUpdates
         ? NSControlStateValueOn : NSControlStateValueOff;
+    SPUUpdater *updater = _updateController.updater;
+    _automaticInstalls.enabled = updater.automaticallyChecksForUpdates && updater.allowsAutomaticUpdates;
+    _automaticInstalls.state = _automaticInstalls.enabled && updater.automaticallyDownloadsUpdates
+        ? NSControlStateValueOn : NSControlStateValueOff;
+#endif
+}
+#if TV_SPARKLE
+// An accessory app has no Dock tile. Keep background updates discoverable
+// without interrupting dictation or taking focus from the destination app.
+- (BOOL)supportsGentleScheduledUpdateReminders {
+    return YES;
+}
+- (void)standardUserDriverWillHandleShowingUpdate:(BOOL)handled
+                                       forUpdate:(SUAppcastItem *)update
+                                           state:(SPUUserUpdateState *)state {
+    if (!state.userInitiated) {
+        _checkUpdates.title = TV(@"Update available…");
+        _icon.button.toolTip = _checkUpdates.title;
+        _checkUpdates.image = [NSImage imageWithSystemSymbolName:@"arrow.down.circle.fill"
+                                       accessibilityDescription:nil];
+    }
+}
+- (void)standardUserDriverWillFinishUpdateSession {
+    _checkUpdates.title = TV(@"Check for Updates…");
+    _checkUpdates.image = nil;
+    _icon.button.toolTip = @"Tiny Voice";
+}
+- (void)toggleInstalls:(id)sender {
+    SPUUpdater *updater = _updateController.updater;
+    if (updater.automaticallyChecksForUpdates && updater.allowsAutomaticUpdates)
+        updater.automaticallyDownloadsUpdates = !updater.automaticallyDownloadsUpdates;
 }
 - (void)toggleUpdates:(id)sender {
     _updateController.updater.automaticallyChecksForUpdates = !_updateController.updater.automaticallyChecksForUpdates;
 }
 #endif
 - (void)notices:(id)sender {
+    [NSApp activate];
     if (_notices) {
         [_notices makeKeyAndOrderFront:nil];
         return;
@@ -376,6 +442,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         [_languages selectItemAtIndex:0];
     [self languageChanged:nil];
 }
+#if TV_REPLAY_TEST
+#include "../tests/status.inc"
+#endif
 - (void)languageChanged:(id)sender {
     NSString *lang = _languages.selectedItem.representedObject;
     if (sender && !_testOutput)
@@ -395,6 +464,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             return;
         }
         [self ready:@""];
+#if TV_REPLAY_TEST
+        if (self->_testOutput && [NSUserDefaults.standardUserDefaults boolForKey:@"TestMenu"])
+            [self checkStatusMenu];
+#endif
         NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
         if (self->_testOutput && sample)
             [self replay:[NSURL fileURLWithPath:sample]];
@@ -467,7 +540,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     return TV(@"Hold to dictate");
 }
 - (void)settings:(id)sender {
-    if (!_sheet && !_setup && _settings.enabled)
+    if (_sheet || (!_setup && !_settings.enabled))
+        return;
+    [self show:nil];
+    if (!_setup)
         [self configure:NO];
 }
 - (void)configure:(BOOL)guide {
@@ -711,6 +787,19 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         [self refreshLanguages];
       });
     });
+}
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app {
+    return NO;
+}
+- (void)windowWillClose:(NSNotification *)note {
+    if (note.object != _window)
+        return;
+    [_setup cancelRecording];
+    // Closing settings must not leave the global shortcut disabled.
+    if (_setup && [NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"])
+        [self finishSetup];
+    if (_state == Recording && _source != 2)
+        [self releasePress];
 }
 - (void)show:(id)sender {
     [NSApp activate];
@@ -989,6 +1078,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     });
 }
 - (void)choose:(id)sender {
+    if (!_open.enabled || _setup || _sheet)
+        return;
+    [self show:nil];
     NSOpenPanel *panel = NSOpenPanel.openPanel;
     panel.allowsMultipleSelection = NO;
     _state = Loading;
