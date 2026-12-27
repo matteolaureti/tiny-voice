@@ -53,3 +53,13 @@ Redistribution
 Provide these notices, license texts and the complete corresponding source
 for the exact version you distribute, including any changes and build scripts.
 Keep model provenance and the source offer next to downloadable builds.
+
+Sparkle
+-------
+
+The packaged standard edition uses Sparkle 2.11.1 for software updates.
+The build fetches the official binary archive, verifies its SHA-256 digest
+and embeds Sparkle-LICENSE.txt with the framework and dependency notices.
+The framework is signed with the app's identity during packaging.
+The source is available at https://github.com/sparkle-project/Sparkle/tree/2.11.1
+Local builds made with make app omit the updater.

@@ -19,8 +19,16 @@ if [[ "$mode" != adhoc ]]; then
         exit 1
     fi
 fi
+framework="$app/Contents/Frameworks/Sparkle.framework"
+if [[ -d "$framework" ]]; then
+    version="$framework/Versions/B"
+    # Sign inside out. The microphone entitlement belongs only to the host app.
+    for helper in "$version"/XPCServices/*.xpc "$version"/{Autoupdate,Updater.app} "$framework"; do
+        codesign --force --options runtime "$timestamp" --sign "$identity" "$helper"
+    done
+fi
 codesign --force --options runtime "$timestamp" --entitlements dictation/TinyVoice.entitlements --sign "$identity" "$app"
-codesign --verify --strict "$app"
+codesign --verify --deep --strict "$app"
 if [[ -d "${2:-}" && "$mode" != adhoc ]]; then
     if ! bash script/check_identity.sh "$2" "$app"; then
         echo "Identity changed. Move the old build out of dist before switching identities." >&2

@@ -14,7 +14,7 @@ static void until(double target) {
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc < 4) {
-            fprintf(stderr, "usage: replay LANGUAGE SPEED FILE...\n");
+            fprintf(stderr, "usage: replay LANGUAGE SPEED|batch FILE...\n");
             return 2;
         }
         pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
@@ -31,7 +31,8 @@ int main(int argc, char **argv) {
                 [engine.languages componentsJoinedByString:@","].UTF8String);
         if (![engine prepare:@(argv[1])])
             return 3;
-        double speed = atof(argv[2]);
+        bool batch = !strcmp(argv[2], "batch");
+        double speed = batch ? 1 : atof(argv[2]);
         if (!(speed >= 1 && speed <= 100))
             return 2;
         dispatch_queue_t q = dispatch_queue_create(
@@ -39,6 +40,7 @@ int main(int argc, char **argv) {
             dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
         for (int i = 3; i < argc; i++)
             @autoreleasepool {
+                double fileStart = clockSeconds();
                 NSString *path = @(argv[i]);
                 NSError *err = nil;
                 AVAudioFile *file = [[AVAudioFile alloc] initForReading:[NSURL fileURLWithPath:path]
@@ -61,6 +63,26 @@ int main(int argc, char **argv) {
                 }
                 if (buf.frameLength != file.length)
                     return 5;
+                if (batch) {
+                    if (![engine begin:@(argv[1])])
+                        return 6;
+                    [engine feed:buf.floatChannelData[0] count:buf.frameLength];
+                    NSString *result = [engine finish];
+                    double elapsed = clockSeconds() - fileStart;
+                    if (engine.failure || !result || engine.samples != buf.frameLength)
+                        return 7;
+                    NSDictionary *row = @{
+                        @"file" : path.lastPathComponent, @"duration" : @(buf.frameLength / 16000.),
+                        @"text" : result, @"seconds" : @(elapsed), @"language" : engine.selected ?: @""
+                    };
+                    NSData *out = [NSJSONSerialization dataWithJSONObject:row options:0 error:&err];
+                    if (!out)
+                        return 8;
+                    fwrite(out.bytes, 1, out.length, stdout);
+                    puts("");
+                    fflush(stdout);
+                    continue;
+                }
                 auto updates = std::make_shared<std::atomic<int>>(0);
                 if (!getenv("TV_NO_LIVE"))
                     engine.preview = ^(NSString *v) {

@@ -41,21 +41,73 @@ If Accessibility still points to an old copy, remove that entry and add the
 new one. Relaunch the app if prompted. Changing identity or moving from
 development to public distribution can require fresh consent.
 
-## Public distribution outside the Mac App Store
+## Package the standard edition
 
-1. Build from a tagged, reviewed source revision. Use a separate checkout
-   and a **Developer ID Application** certificate. Run
-   `SIGNING_MODE=distribution make app`. This enables a secure timestamp.
-2. Verify the signed app, submit an archive to Apple's notary service, review
-   the result, staple the ticket to the app and validate it. Repackage the
-   stapled app and test Gatekeeper on a clean Mac. The build script stops
-   after signing and local verification.
-3. A public certificate identifies its holder. Decide who will be the public
-   signer before uploading. Keep the same distribution identity for updates.
-4. Publish license notices and equivalent access to the exact corresponding
-   source, including modifications, build scripts and applicable model sources,
-   alongside the binary. Preserve availability for as long as required.
+The release script always bundles the four-language starter pack and Sparkle.
+It uses its own staging directory. The development-signed preview stays separate from
+the development app in `dist`. Run the following in a Git clone with a
+GitHub origin. For a fork, set `TV_REPOSITORY=owner/repository` explicitly.
 
-References include Apple's [code signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements),
-[notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+### One-time setup
+
+Run these commands on the maintainer's Mac. Keep the same Sparkle key and
+Apple distribution identity across releases. A public certificate identifies
+its holder. Keep a secure backup of both signing keys outside the repository.
+
+```sh
+./script/sparkle.sh
+.build/sparkle/bin/generate_keys --account local.tinyvoce.beam8
+```
+
+Sparkle stores the private key in the login keychain. The build looks up
+only its public key. An independent fork should change the bundle identifier,
+update URL and keychain account before generating its own key.
+
+### Local rehearsal
+
+```sh
+TV_REPOSITORY=owner/repository ./script/build_and_run.sh --test-package
+./script/release.sh preview
+```
+
+Replace `owner/repository` with the GitHub project path. The first command
+launches a separate test bundle, disables network update checks and transcribes
+a synthetic sentence. Use an Apple Development identity for the local preview.
+Hardened runtime
+requires a matching team for the app and Sparkle. This produces a **LOCAL-PREVIEW** disk image and a SHA-256 checksum. The
+script mounts it read-only, verifies the app signature and compares it with
+the staged bundle. The preview identifies the developer. Never upload it or use it for updates.
+
+### Public distribution outside the Mac App Store
+
+1. Obtain a **Developer ID Application** certificate and private key on the
+   release Mac. Ensure the signing identity is valid. Select it with
+   `SIGNING_IDENTITY` if multiple distribution identities are available.
+2. Run `xcrun notarytool store-credentials TinyVoice` in a local terminal.
+   Enter Apple credentials only in the interactive prompts. Use
+   `NOTARY_PROFILE` to select an existing profile instead.
+3. Increase the marketing version and numeric build in
+   `script/build_and_run.sh`. Commit, test and review the exact source to publish.
+   Run `./script/release.sh distribution`. This contacts Apple. It signs
+   the nested Sparkle code and app, notarizes and staples the app, builds
+   the disk image, signs and notarizes it, then validates the mounted app.
+   Check Gatekeeper on a fresh Mac before publishing.
+4. The script generates a signed Sparkle feed, verifies the feed and archive
+   signatures, and includes a source ZIP, commit identifier and checksums.
+   Upload the complete contents of the resulting `assets` directory together
+   to a GitHub release tagged `v<marketing-version>` at the recorded commit.
+   Make it the latest stable release so the feed URL resolves to its
+   `appcast.xml`. For subsequent versions, test an update from the last
+   stable release. Keep all required notices and corresponding source
+   (including build scripts and applicable model sources) available.
+
+Sparkle asks permission for automatic checks on the second launch. The app
+menu also allows manual checks and changes to this preference. The app
+requires signed feeds bound to its bundle identifier and verifies signed
+downloads before extraction. No background service hosts an update catalog.
+
+See Apple's [Developer ID guide](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/),
+[code signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)
+and [notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution),
+the [Sparkle documentation](https://sparkle-project.org/documentation/)
 and [GPL section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6).

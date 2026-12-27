@@ -1,23 +1,92 @@
 <p align="center"><img src="docs/icon.png" width="104" alt=""></p>
 <h1 align="center">Tiny Voice</h1>
-<p align="center">Push-to-talk dictation for Apple Silicon. Speech stays on your Mac.</p>
+<p align="center">Hold a shortcut. Speak. Release to type.</p>
+<p align="center"><strong>Offline dictation for Apple Silicon · macOS 15+ · GPL-3.0-or-later</strong></p>
 
 <p align="center"><img src="docs/preview.gif" width="360" alt="The floating audio meter and live caption update while dictating a sentence."></p>
 
-Hold **Control + Option + D** in a text field. Speak, then release the keys.
-Tiny Voice shows an optional live caption, copies the final text, and can insert
-it into the field where you started. Customize the shortcut and each of these
-behaviors during setup or in Settings.
+Hold **Control + Option + D** in a text field. Tiny Voice shows an optional
+live caption while you speak. Release to copy the final text or insert it
+into the app where you started. Customize the shortcut and these behaviors
+during setup or in Settings.
 
-Tiny Voice uses native AppKit, a Rust build of [TinyASR](https://github.com/dkaraush/tinyasr)
-with beam width 8, TinyLID for spoken language detection, and Silero for voice
-activity detection. Inference runs on the CPU. Once the language packs are
-installed, dictation works offline.
+Tiny Voice is an independent Mac app built on [TinyASR](https://github.com/dkaraush/tinyasr),
+the speech recognition library and models released by
+[Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR).
+One **32.2 MB** compressed pack covers English, Italian, Spanish and Portuguese.
+After installation, dictation runs on your Mac without a network connection.
+
+## What fits in one language pack?
+
+We tested the standard pack on a MacBook Air with an Apple M1 and 8 GB of memory.
+The same **44 Italian recordings** contained **16 min 5 s** of speech and
+**1,875 reference words**. Lower word error rate (WER) is better.
+
+| Recognizer | Word errors | WER |
+| --- | ---: | ---: |
+| **Tiny Voice · automatic language detection** | **105** | **5.60%** |
+| Tiny Voice · Italian selected | 105 | 5.60% |
+| MacParakeet V3 · raw CLI | 119 | 6.35% |
+
+TinyLID identified Italian on **44 of 44** recordings. Automatic selection
+matched the fixed-language error count. Tiny Voice made 14 fewer word errors
+than MacParakeet V3 on this private development set. Results can differ for
+other speakers and languages.
+
+### How soon is the text ready?
+
+We replayed the same eight clips at real speed and measured from simulated
+key release to final text. Each configuration made 11 errors in 248 words.
+
+| Configuration | Median | Under 250 ms | Live caption before release |
+| --- | ---: | ---: | ---: |
+| Fixed 200 ms tail, captions off | 515 ms | 0/8 | Off |
+| **Adaptive tail, captions on** | **393 ms** | **4/8** | **8/8** |
+
+The median fell by **122 ms**. Five of eight pairs were faster. The
+recognizer keeps listening briefly if speech may still be present. When
+the ending is quiet, it can finish sooner. The small test changed two
+settings together and excludes keyboard delivery and text insertion.
+
+### How fast is file transcription?
+
+On this busy M1, Tiny Voice transcribed **16 min 5 s** of audio at
+**12.8× real time** with automatic language selection. Choosing Italian
+in advance reached **20.7×**. Both modes made the same number of word errors
+in every pass.
+
+| Standard pack | Median total time over three warm runs | WER |
+| --- | ---: | ---: |
+| Automatic | 75.18 s | 5.60% |
+| Italian selected | 46.66 s | 5.60% |
+
+Earlier development tests of the serial, fixed-language Rust runner reached
+**48.9×** (19.72 s), alongside **51.1×** (18.88 s) for MacParakeet V3.
+Those were separate CLI runs with different timing boundaries. System load
+had a substantial impact. These figures describe the time needed to process
+a folder of recordings.
+
+See [measurements, limitations and reproduction steps](docs/BENCHMARKS.md)
+for all runs, including slower results and the historical four-file throughput
+experiment. The recordings and transcripts are private.
+
+## Under the hood
+
+- **Native macOS** — AppKit, AVFoundation, a configurable global shortcut and a
+  floating level meter. The app captures audio in memory.
+- **Two decoding paths** — a lightweight draft updates the live caption. The
+  final Rust decoder uses beam width 8 with four CPU workers. It reuses scratch
+  buffers and skips candidates below the beam cutoff.
+- **On-device language selection** — Silero detects voice activity and TinyLID
+  chooses a language from the installed packs. The first draft uses the last
+  language or a system preference while the detector listens.
+- **Small models** — TinyASR uses INT4 weights. Install additional packs
+  independently and remove the ones you no longer need.
 
 ## Build and run
 
-This is a **source release**. The GitHub ZIP contains source and build scripts.
-There is currently no notarized app download.
+The first notarized standard edition is in preparation. The **Code → Download
+ZIP** archive contains source and build scripts. You can build locally now.
 
 Use an Apple Silicon Mac running macOS 15 or newer, Xcode with the macOS SDK
 and command-line tools, Python 3, and a recent stable [Rust toolchain](https://rustup.rs/)
@@ -79,6 +148,10 @@ existing models directory, even if you have removed every pack.
 - **Auto-copy is on by default.** Clipboard managers and Universal Clipboard
   may retain or sync the text. Insertion can also temporarily use the clipboard
   for a paste fallback. Disable both behaviors to keep results in the app.
+- The packaged edition uses [Sparkle](https://sparkle-project.org/) for
+  optional update checks via GitHub. It asks for permission on the second
+  launch. You can change that choice in the app menu. Local builds from
+  `make app` omit Sparkle.
 - The replay tool prints filenames and transcripts. Keep its output private.
   Please use synthetic examples for bug reports.
 
@@ -95,9 +168,9 @@ The UI and synthetic dictation tests require a graphical macOS session and
 the English Samantha system voice. The replay app uses a separate bundle ID.
 The insertion tests use simulated fields and an isolated pasteboard.
 
-See [M1 measurements and methodology](docs/BENCHMARKS.md) for historical
-accuracy, batch throughput, and shortcut release latency. These measure
-different parts of the system.
+To measure your own audio, run `python3 scripts/benchmark.py /path/to/wavs`
+after building Replay. The wrapper prints aggregate metrics. See the
+[benchmark guide](docs/BENCHMARKS.md) for scoring and real-time replay.
 
 ## License
 

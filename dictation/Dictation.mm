@@ -7,6 +7,9 @@
 #import <AVFoundation/AVFoundation.h>
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
+#if TV_SPARKLE
+#import <Sparkle/Sparkle.h>
+#endif
 #include <cmath>
 #include <vector>
 
@@ -45,7 +48,7 @@ static NSTextField *label(NSView *view, NSRect r, NSString *text, CGFloat size, 
 @end
 
 enum State { Loading, Ready, Recording, Tail, Processing, Replaying };
-@interface Controller : NSObject <NSApplicationDelegate, AVCaptureAudioDataOutputSampleBufferDelegate>
+@interface Controller : NSObject <NSApplicationDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, NSMenuDelegate>
 - (void)press:(BOOL)down source:(NSInteger)source;
 @end
 static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *context) {
@@ -59,6 +62,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 }
 
 @implementation Controller {
+#if TV_SPARKLE
+    SPUStandardUpdaterController *_updateController;
+    NSMenuItem *_checkUpdates, *_automaticChecks;
+#endif
     NSWindow *_window, *_sheet;
     NSPanel *_notices;
     VoiceSurface *_home;
@@ -113,6 +120,20 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
                     action:@selector(orderFrontStandardAboutPanel:)
              keyEquivalent:@""]
         .target = NSApp;
+#if TV_SPARKLE
+    _updateController = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:NO
+                                                           updaterDelegate:nil
+                                                        userDriverDelegate:nil];
+    _checkUpdates = [main addItemWithTitle:TV(@"Check for Updates…")
+                                    action:@selector(checkForUpdates:)
+                             keyEquivalent:@""];
+    _checkUpdates.target = _updateController;
+    main.delegate = self;
+    _automaticChecks = [main addItemWithTitle:TV(@"Check for Updates Automatically")
+                                       action:@selector(toggleUpdates:)
+                                keyEquivalent:@""];
+    _automaticChecks.target = self;
+#endif
     [main addItemWithTitle:TV(@"License and notices") action:@selector(notices:) keyEquivalent:@""].target =
         self;
     [main addItem:NSMenuItem.separatorItem];
@@ -131,6 +152,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [actions addItemWithTitle:TV(@"Select All") action:@selector(selectAll:) keyEquivalent:@"a"];
     edit.submenu = actions;
     NSApp.mainMenu = bar;
+#if TV_SPARKLE
+    [_updateController startUpdater];
+#endif
     _window = [[NSWindow alloc]
         initWithContentRect:NSMakeRect(0, 0, 556, 424)
                   styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
@@ -281,6 +305,16 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       });
     });
 }
+#if TV_SPARKLE
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+    _checkUpdates.enabled = _updateController.updater.canCheckForUpdates;
+    _automaticChecks.state = _updateController.updater.automaticallyChecksForUpdates
+        ? NSControlStateValueOn : NSControlStateValueOff;
+}
+- (void)toggleUpdates:(id)sender {
+    _updateController.updater.automaticallyChecksForUpdates = !_updateController.updater.automaticallyChecksForUpdates;
+}
+#endif
 - (void)notices:(id)sender {
     if (_notices) {
         [_notices makeKeyAndOrderFront:nil];
@@ -289,7 +323,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSString *dir = NSBundle.mainBundle.resourcePath;
     NSMutableString *content = [NSMutableString string];
     for (NSString *file in
-         @[ @"THIRD_PARTY.md", @"Silero-LICENSE.txt", @"Whisper-LICENSE.txt", @"LICENSE" ]) {
+         @[ @"THIRD_PARTY.md", @"Silero-LICENSE.txt", @"Whisper-LICENSE.txt", @"Sparkle-LICENSE.txt", @"LICENSE" ]) {
         NSString *text = [NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:file]
                                                    encoding:NSUTF8StringEncoding
                                                       error:nil];

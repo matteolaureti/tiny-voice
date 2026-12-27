@@ -1,4 +1,88 @@
-# Dictation on an Apple M1
+# Tiny Voice benchmarks on Apple M1
+
+## 0.6.1 release candidate
+
+We used the app's BeamEngine through Replay on an 8 GB MacBook Air M1
+running macOS 27.2.1. The standard pack was installed. Audio came from 44
+private Italian recordings totaling 964.9 seconds. We scored against 1,875
+words transcribed by ear. This set was used during development. Treat this
+as a regression check on one workload.
+
+### File recognition
+
+The Tiny Voice runner reads each 16 kHz mono file, opens one decoding session,
+feeds all audio and finalizes the text. Its clock includes WAV loading but
+excludes process and initial model setup, JSON serialization and the warm-up
+clip. We used one extra warm-up before each pass. The three timed passes per
+mode ran in the order auto, Italian, Italian, auto, Italian, auto.
+
+| Tiny Voice mode | Pass 1 | Pass 2 | Pass 3 | Median | Audio per second |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Automatic | 75.18 s | 78.05 s | 68.81 s | 75.18 s | 12.8× |
+| Italian selected | 43.77 s | 46.66 s | 73.42 s | 46.66 s | 20.7× |
+
+MacParakeet 0.8.10 used the V3 CLI in raw mode with history and speaker
+detection disabled. One warm pass returned 119 errors (6.35% WER) in 101.76 s.
+The CLI measurement starts at the warm-up JSON write and includes conversion
+and output writes. Cold Core ML initialization is excluded. Other work on
+this Mac included compilation and the two engines overlapped for part of the
+test. We report the observed times separately because of these conditions.
+Use the word error counts to compare the outputs.
+
+The scorer case-folds text, normalizes Unicode and apostrophes, treats “okay”
+and “ok” as equivalent, and ignores punctuation outside words. It sums word
+insertions, deletions and substitutions across files and divides by the
+reference word count. A change of 14 errors is 0.75 percentage points on
+this set. No test of statistical significance was performed.
+
+### Shortcut release
+
+We replayed the same eight recordings at normal speed (134.2 seconds, 248
+reference words). We ran the default configuration first and then forced a
+full 200 ms tail with preview disabled. The release is simulated 200 ms before
+the file ends. The timer includes any remaining audio wait and final decoding.
+It stops before app insertion. It excludes real microphone, physical key and
+destination app behavior.
+
+| Mode | Median | p90 | Below 250 ms | Word errors |
+| --- | ---: | ---: | ---: | ---: |
+| Adaptive tail and live preview | 393 ms | 714 ms | 4/8 | 11 |
+| Full tail and no preview | 515 ms | 5,284 ms | 0/8 | 11 |
+
+All eight default replays produced a preview before release. Five of eight
+pairs improved. The difference between medians was 122 ms (24%). On this
+small sample the nearest-rank p90 equals the slowest clip. System load varied.
+The combination of fixed test order and two changed settings limits how much
+we can attribute to either optimization.
+
+We also replayed all 44 files with a 10× prefix and the final second at
+real speed. Language detection chose Italian every time. All clips showed
+a preview before release. Median latency was 321 ms, p90 was 596 ms and
+14/44 finished below 250 ms. Word errors totaled 105 (5.60% WER).
+Accelerated playback changes scheduling. These results are useful for
+regression testing and do not predict live latency.
+
+### Run a local benchmark
+
+Build Replay with `make replay`. Put your own 16 kHz mono WAV files outside
+the repository. To score accuracy, add a UTF-8 reference file beside each WAV,
+for example `clip.txt` for `clip.wav`. Omit `--references` for time-only tests.
+
+```sh
+python3 scripts/benchmark.py /path/to/wavs --warmup /path/to/warmup.wav --references
+python3 scripts/benchmark.py /path/to/wavs --warmup /path/to/warmup.wav --language it --references
+python3 scripts/benchmark.py /path/to/wavs --speed 1 --references
+TV_FULL_TAIL=1 TV_NO_LIVE=1 python3 scripts/benchmark.py /path/to/wavs --speed 1 --references
+```
+
+The Python wrapper reads the runner's output in memory and prints aggregate
+results. Replay by itself prints transcripts and basenames. Avoid posting raw
+output in issues. For measurable comparisons, match the machine, language
+pack, audio, warm-up, playback rate and background load across runs.
+
+---
+
+## Earlier development measurements
 
 These are historical development measurements on a MacBook Air with an Apple
 M1 and 8 GB of memory. They predate the public 0.6 source snapshot. The
@@ -7,7 +91,7 @@ audio and 1,875 reference words. We used the same recordings while developing
 the engine. Results may change on new speakers, languages, hardware or workloads.
 Recordings, file names and transcripts remain private.
 
-## Accuracy and recorded-file throughput
+### Accuracy and recorded-file throughput
 
 Each time below is the median folder processing time across four warm runs.
 Speed is audio duration divided by processing time. A higher multiple means
@@ -38,7 +122,7 @@ In the 0.3 replay test, automatic language selection identified Italian on all
 the fixed-language, full-file Rust output on 43 of 44 clips. These counts
 cannot establish a general accuracy advantage over Parakeet.
 
-## How long after releasing the shortcut?
+### How long after releasing the shortcut?
 
 We simulated release 200 ms before the end of each recording. The clock stops
 when the final transcript is ready. This includes any captured tail and final
@@ -61,7 +145,7 @@ At real speed, all eight clips showed a preview before release. The nearest-rank
 and included other builds. Sub-250 ms delivery is not guaranteed. We did not
 measure equivalent end-to-end shortcut latency for MacParakeet V3.
 
-## Measure your own recordings
+### Inspect individual results
 
 Use a private 16 kHz mono WAV with approximately 200 ms of trailing silence.
 The following commands run the current engine with the default starter pack.

@@ -2,8 +2,25 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-run}
+export TV_SPARKLE=0
 case "$mode" in
-    --test) export TV_REPLAY_TEST=1 SIGNING_MODE=adhoc; output=.build/replay-test; identifier=local.tinyvoice.replay ;;
+    --package)
+        export TV_SPARKLE=1 TV_REPLAY_TEST=0 TV_STARTER=1
+        identifier=local.tinyvoce.beam8
+        case "${SIGNING_MODE:-}" in
+            distribution|development) output=".build/package-$SIGNING_MODE" ;;
+            *) echo "Use script/release.sh for packaging." >&2; exit 2 ;;
+        esac
+        bash script/sparkle.sh ;;
+    --test|--test-package)
+        export TV_REPLAY_TEST=1 SIGNING_MODE=adhoc TV_STARTER=1
+        output=.build/replay-test
+        identifier=local.tinyvoice.replay
+        if [[ "$mode" == --test-package ]]; then
+            export TV_SPARKLE=1 SIGNING_MODE=development
+            output=.build/update-test
+            bash script/sparkle.sh
+        fi ;;
     --build|--verify|run) export TV_REPLAY_TEST=0; output=dist; identifier=local.tinyvoce.beam8 ;;
     *) echo 'Usage: script/build_and_run.sh [--test|--build|--verify]' >&2; exit 2 ;;
 esac
@@ -46,8 +63,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>TinyVoice</string>
 <key>CFBundleIdentifier</key><string>local.tinyvoce.beam8</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>6</string>
-<key>CFBundleShortVersionString</key><string>0.6.0</string>
+<key>CFBundleVersion</key><string>7</string>
+<key>CFBundleShortVersionString</key><string>0.6.1</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSMicrophoneUsageDescription</key><string>Tiny Voice uses the microphone to transcribe your voice on this Mac.</string>
@@ -55,6 +72,22 @@ cat > "$contents/Info.plist" <<'PLIST'
 PLIST
 python3 scripts/localize.py "$contents/Resources"
 plutil -replace CFBundleIdentifier -string "$identifier" "$contents/Info.plist"
+if [[ "$TV_SPARKLE" == 1 ]]; then
+    mkdir -p "$contents/Frameworks"
+    ditto --noextattr --norsrc .build/sparkle/Sparkle.framework "$contents/Frameworks/Sparkle.framework"
+    cp .build/sparkle/LICENSE "$contents/Resources/Sparkle-LICENSE.txt"
+    key=$(.build/sparkle/bin/generate_keys --account local.tinyvoce.beam8 -p)
+    [[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || exit 1
+    plutil -insert SUPublicEDKey -string "$key" "$contents/Info.plist"
+    plutil -insert SUFeedURL -string "https://github.com/${TV_REPOSITORY:?}/releases/latest/download/appcast.xml" "$contents/Info.plist"
+    for flag in SUVerifyUpdateBeforeExtraction SURequireSignedFeed SURequireFeedBundleIdentifier; do
+        plutil -insert "$flag" -bool YES "$contents/Info.plist"
+    done
+    if [[ "$mode" == --test-package ]]; then
+        plutil -insert SUEnableAutomaticChecks -bool NO "$contents/Info.plist"
+    fi
+    plutil -insert SUSendsSystemProfile -bool NO "$contents/Info.plist"
+fi
 bash script/sign.sh "$app" "$destination"
 python3 - "$stage" "$destination" <<'PY'
 from pathlib import Path
@@ -80,7 +113,7 @@ app="$destination"
 contents="$app/Contents"
 echo "Built $output/Tiny Voice.app"
 case "$mode" in
-    --test)
+    --test|--test-package)
         tmp=$(mktemp -d)
         trap 'rm -f "$tmp"/{voice.aiff,voice.wav,result.json}; rmdir "$tmp"' EXIT
         say -v Samantha -o "$tmp/voice.aiff" 'Tomorrow morning I am taking the train to London. This is a sample recording for the speech recognition test.'
@@ -95,7 +128,7 @@ case "$mode" in
             sleep .25
         done
         echo 'No replay result after 75 seconds' >&2; exit 1;;
-    --build) exit 0;;
+    --build|--package) exit 0;;
     --verify) open -n "$app"; sleep 3; pgrep -f "^$contents/MacOS/TinyVoice" >/dev/null;;
     run) open -n "$app";;
     *) echo 'Usage: script/build_and_run.sh [--test|--build|--verify]' >&2; exit 2;;
