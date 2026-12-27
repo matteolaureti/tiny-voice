@@ -50,6 +50,7 @@ name="Tiny-Voice-$version-arm64"
 [[ -s "$app/Contents/Resources/en-es-it-pt.tzf.gz" ]]
 [[ "$(lipo -archs "$app/Contents/MacOS/TinyVoice")" == arm64 ]]
 codesign --verify --deep --strict "$app"
+python3 scripts/check_binary.py "$app/Contents/MacOS/TinyVoice"
 mkdir -p dist
 work=$(mktemp -d "$PWD/.build/dmg.XXXXXX")
 out="$work/release"

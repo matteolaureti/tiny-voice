@@ -43,6 +43,10 @@ clang++ -O2 -std=c++17 -fobjc-arc -mmacosx-version-min=15.0 -framework Foundatio
 .build/VoiceIcon .build/Voice.iconset
 iconutil -c icns .build/Voice.iconset -o "$contents/Resources/Voice.icns"
 cp .build/Dictation "$contents/MacOS/TinyVoice"
+# Rust archive members can retain absolute object paths in Mach-O debug symbols.
+# Drop these before signing and scan raw bytes, including the string table.
+xcrun strip -S -x "$contents/MacOS/TinyVoice"
+python3 scripts/check_binary.py "$contents/MacOS/TinyVoice"
 if [[ "${TV_STARTER:-1}" == 0 && "$mode" != --test ]]; then
     python3 scripts/models.py --slim
 else
