@@ -67,8 +67,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>TinyVoice</string>
 <key>CFBundleIdentifier</key><string>local.tinyvoce.beam8</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>8</string>
-<key>CFBundleShortVersionString</key><string>0.6.2</string>
+<key>CFBundleVersion</key><string>9</string>
+<key>CFBundleShortVersionString</key><string>0.6.3</string>
 <key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -120,10 +120,11 @@ echo "Built $output/Tiny Voice.app"
 case "$mode" in
     --test|--test-package)
         tmp=$(mktemp -d)
-        trap 'rm -f "$tmp"/{voice.aiff,voice.wav,result.json}; rmdir "$tmp"' EXIT
+        trap 'rm -f "$tmp"/{voice.aiff,voice.wav,voice.m4a,result.json}; rmdir "$tmp"' EXIT
         say -v Samantha -o "$tmp/voice.aiff" 'Tomorrow morning I am taking the train to London. This is a sample recording for the speech recognition test.'
         afconvert -f WAVE -d LEI16@16000 -c 1 "$tmp/voice.aiff" "$tmp/voice.wav"
-        open -n -g "$app" --args -TestMenu YES -SetupComplete YES -TestPacks "$PWD/.build/models" -TestWav "$tmp/voice.wav" -TestOutput "$tmp/result.json"
+        afconvert -f m4af -d aac@44100 -c 2 "$tmp/voice.aiff" "$tmp/voice.m4a"
+        open -n -g "$app" --args -TestAudio "$tmp/voice.m4a" -TestMenu YES -SetupComplete YES -TestPacks "$PWD/.build/models" -TestWav "$tmp/voice.wav" -TestOutput "$tmp/result.json"
         for ((i=0;i<300;i++)); do
             if [[ -s "$tmp/result.json" ]]; then
                 cat "$tmp/result.json"

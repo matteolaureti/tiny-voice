@@ -135,8 +135,30 @@ Portuguese or Spanish, with English as the fallback.
 
 Starting with 0.6.2, Tiny Voice opens the guide on first launch and stays in
 the menu bar after setup. Click the waveform to copy the last transcript,
-manage languages, open a WAV file or change **Settings**. Closing the window
-keeps the shortcut active. Choose **Quit Tiny Voice** to stop the app.
+transcribe a recording or open **Settings**. The gear in the main window
+also opens Settings directly. Go to **Language → Manage…** to add or remove
+language packs. Closing the window keeps the shortcut active. Choose
+**Quit Tiny Voice** to stop the app.
+
+### Transcribe an audio file
+
+Choose **Transcribe Audio File…** in the waveform menu, click the document
+icon in Tiny Voice or press **⌘O** in the app. Select a local recording and
+click **Transcribe**. Tiny Voice converts the audio in memory, uses your
+selected language or automatic detection, and shows the text in the window.
+Use **Copy transcript** when you want it on the clipboard.
+
+File transcription runs without playing the recording and has no five-minute
+dictation limit. Click **Cancel** to stop and keep your previous transcript.
+A percentage appears when the decoder reports the duration.
+
+- macOS handles formats including MP3, M4A, AAC, WAV, FLAC, AIFF and CAF.
+  Codec support, including Ogg and Opus, depends on the macOS version.
+- For other files, such as WebM and WMA, Tiny Voice can offer to use an
+  existing local FFmpeg installation. It asks first and shows the executable
+  path. FFmpeg is optional and is never bundled or downloaded by the app.
+  The fallback streams audio through pipes and disables network protocols.
+  Encrypted files and formats that require seeking may fail.
 
 ## Install and set up
 
@@ -218,7 +240,7 @@ the beam cutoff.
 ```sh
 make check              # Model verification, removal and silence handling
 .build/Check --network  # Optional end-to-end French/German pack download
-make test               # Also check the UI, insertion and synthetic dictation
+make test               # UI, insertion, stereo M4A import and synthetic dictation
 make replay             # Build the local latency measurement tool
 python3 scripts/starter_benchmark.py  # Test the four starter languages
 ```

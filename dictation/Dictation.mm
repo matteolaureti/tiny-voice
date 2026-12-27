@@ -1,5 +1,6 @@
 #include "Endpoint.h"
 #import "Engine.h"
+#import "AudioImport.h"
 #import "Insertion.h"
 #import "Overlay.h"
 #import "Setup.h"
@@ -47,7 +48,7 @@ static NSTextField *label(NSView *view, NSRect r, NSString *text, CGFloat size, 
 }
 @end
 
-enum State { Loading, Ready, Recording, Tail, Processing, Replaying };
+enum State { Loading, Ready, Recording, Tail, Processing, Importing, Replaying };
 @interface Controller : NSObject <NSApplicationDelegate, NSWindowDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, NSMenuDelegate>
 - (void)press:(BOOL)down source:(NSInteger)source;
 @end
@@ -83,12 +84,14 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSScrollView *_packScroll;
     NSSearchField *_search;
     NSTextField *_packStatus;
-    NSButton *_manage, *_closeSheet, *_getPacks;
+    NSButton *_audioFile, *_cancelFile, *_closeSheet, *_getPacks;
+    BOOL _canManage;
+    NSProgress *_importProgress;
     BOOL _busy;
     NSDictionary *_downloading;
     NSPopUpButton *_languages;
     NSButton *_copy, *_settings;
-    NSMenuItem *_open, *_prefs, *_menuCopy, *_menuPacks;
+    NSMenuItem *_open, *_prefs, *_menuCopy;
     VoiceOverlay *_overlay;
     Insertion *_insertion;
     BOOL _accepting;
@@ -121,7 +124,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     // Keep responder-chain shortcuts available while an accessory window is key.
     NSMenu *windowActions = [NSMenu new];
     [windowActions addItemWithTitle:TV(@"Settings…") action:@selector(settings:) keyEquivalent:@","].target = self;
-    [windowActions addItemWithTitle:TV(@"Open WAV…") action:@selector(choose:) keyEquivalent:@"o"].target = self;
+    [windowActions addItemWithTitle:TV(@"Transcribe Audio File…") action:@selector(choose:) keyEquivalent:@"o"].target = self;
     [windowActions addItemWithTitle:TV(@"Close") action:@selector(performClose:) keyEquivalent:@"w"];
     [windowActions addItemWithTitle:TV(@"Hide Tiny Voice") action:@selector(hide:) keyEquivalent:@"h"];
     [windowActions addItemWithTitle:TV(@"Quit Tiny Voice") action:@selector(terminate:) keyEquivalent:@"q"];
@@ -157,11 +160,11 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _languages.target = self;
     _languages.action = @selector(languageChanged:);
     [v addSubview:_languages];
-    _manage = [self iconButton:@"shippingbox"
-                          name:TV(@"Manage language packs")
-                        action:@selector(packSheet:)
-                            at:NSMakePoint(444, 349)
-                            in:v];
+    _audioFile = [self iconButton:@"doc.badge.plus"
+                             name:TV(@"Transcribe Audio File…")
+                           action:@selector(choose:)
+                               at:NSMakePoint(444, 349)
+                               in:v];
     _settings = [self iconButton:@"gearshape"
                             name:TV(@"Settings")
                           action:@selector(settings:)
@@ -199,6 +202,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [card addSubview:_scroll];
     _status = label(card, NSMakeRect(20, 16, 352, 20), TV(@"Loading…"), 12, NSFontWeightMedium);
     _status.textColor = voiceInk(YES);
+    _status.lineBreakMode = NSLineBreakByTruncatingMiddle;
     _latency = label(card, NSMakeRect(374, 16, 72, 20), @"", 12, NSFontWeightRegular);
     _latency.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
     _latency.alignment = NSTextAlignmentRight;
@@ -225,6 +229,12 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _hold.action = @selector(toggleRecording:);
     _hold.accessibilityHelp = TV(@"With the keyboard, activate once to start and again to stop.");
     [v addSubview:_hold];
+    _cancelFile = [NSButton buttonWithTitle:TV(@"Cancel") target:self action:@selector(cancelImport:)];
+    _cancelFile.frame = _hold.frame;
+    _cancelFile.controlSize = NSControlSizeLarge;
+    _cancelFile.keyEquivalent = @"\e";
+    _cancelFile.hidden = YES;
+    [v addSubview:_cancelFile];
     _getPacks = [NSButton buttonWithTitle:TV(@"Download a language…")
                                    target:self
                                    action:@selector(packSheet:)];
@@ -291,13 +301,12 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [menu addItemWithTitle:TV(@"Show Tiny Voice") action:@selector(show:) keyEquivalent:@""].target = self;
     _menuCopy = [menu addItemWithTitle:TV(@"Copy transcript") action:@selector(copyText:) keyEquivalent:@""];
     _menuCopy.target = self;
-    _open = [menu addItemWithTitle:TV(@"Open WAV…") action:@selector(choose:) keyEquivalent:@"o"];
+    _open = [menu addItemWithTitle:TV(@"Transcribe Audio File…") action:@selector(choose:) keyEquivalent:@"o"];
     _open.target = self;
+    _open.toolTip = TV(@"Choose an audio file to turn speech into text on this Mac.");
     [menu addItem:NSMenuItem.separatorItem];
     _prefs = [menu addItemWithTitle:TV(@"Settings…") action:@selector(settings:) keyEquivalent:@","];
     _prefs.target = self;
-    _menuPacks = [menu addItemWithTitle:TV(@"Manage language packs") action:@selector(openPacks:) keyEquivalent:@""];
-    _menuPacks.target = self;
     [menu addItem:NSMenuItem.separatorItem];
 #if TV_SPARKLE
     _updateController = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:NO
@@ -330,15 +339,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [NSApp activate];
     [NSApp orderFrontStandardAboutPanel:sender];
 }
-- (void)openPacks:(id)sender {
-    if (!_manage.enabled || _sheet || _setup)
-        return;
-    [self show:nil];
-    [self packSheet:sender];
-}
 - (void)menuNeedsUpdate:(NSMenu *)menu {
-    _menuCopy.enabled = _copy.enabled && _text.string.length > 0;
-    _menuPacks.enabled = _manage.enabled && !_sheet && !_setup;
+    _menuCopy.enabled = _state != Importing && _copy.enabled && _text.string.length > 0;
     _prefs.enabled = !_sheet && (_setup || _settings.enabled);
 #if TV_SPARKLE
     _checkUpdates.enabled = _updateController.updater.canCheckForUpdates;
@@ -421,7 +423,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     if (!_engine.languages.count) {
         _state = Loading;
         [self controls:NO];
-        _manage.enabled = YES;
+        _canManage = YES;
         _status.stringValue = TV(@"Download a language pack");
         [self updateHome];
         return;
@@ -458,7 +460,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       dispatch_async(dispatch_get_main_queue(), ^{
         if (!ok) {
             self->_status.stringValue = self->_engine.failure ?: TV(@"Model unavailable");
-            self->_manage.enabled = self->_languages.enabled = YES;
+            self->_canManage = self->_languages.enabled = YES;
             self->_settings.enabled = self->_prefs.enabled = !self->_setup;
             [self updateHome];
             return;
@@ -467,10 +469,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 #if TV_REPLAY_TEST
         if (self->_testOutput && [NSUserDefaults.standardUserDefaults boolForKey:@"TestMenu"])
             [self checkStatusMenu];
-#endif
+        NSString *input = [NSUserDefaults.standardUserDefaults stringForKey:@"TestAudio"];
         NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
-        if (self->_testOutput && sample)
+        if (self->_testOutput && input)
+            [self transcribeFile:[NSURL fileURLWithPath:input] using:nil];
+        else if (self->_testOutput && sample)
             [self replay:[NSURL fileURLWithPath:sample]];
+#endif
       });
     });
 }
@@ -492,12 +497,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [self press:_state != Recording source:3];
 }
 - (void)updateHome {
-    BOOL blank = !_text.string.length;
+    BOOL blank = _state == Importing || !_text.string.length;
     _scroll.hidden = blank;
     _empty.hidden = !blank;
     _copy.hidden = blank;
-    _getPacks.hidden = _languages.numberOfItems > 0 || !_manage.enabled;
-    _hold.hidden = !_getPacks.hidden;
+    _getPacks.hidden = _languages.numberOfItems > 0 || !_canManage;
+    _cancelFile.hidden = _state != Importing;
+    _hold.hidden = !_getPacks.hidden || !_cancelFile.hidden;
     _status.toolTip = _status.stringValue;
     BOOL keys = _binding.active() && _state == Ready;
     if (_hero.keys != keys) {
@@ -505,7 +511,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         _hero.needsDisplay = YES;
     }
     _hint.accessibilityLabel = nil;
-    if (_state == Loading && !_manage.enabled) {
+    if (_state == Importing) {
+        _hint.stringValue = TV(@"Transcribing…");
+        _subhint.stringValue = @"";
+    } else if (_state == Loading && !_canManage) {
         _hint.stringValue = TV(@"Loading…");
         _subhint.stringValue = @"";
     } else if (_state == Recording || _state == Replaying || _state == Tail) {
@@ -528,11 +537,11 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
                                                                                   _binding.value().title()]
                                                      : _hint.stringValue;
     }
-    [_setup updateLanguages:_languages canManage:_manage.enabled status:_status.stringValue];
+    [_setup updateLanguages:_languages canManage:_canManage status:_status.stringValue];
 }
 - (void)controls:(BOOL)on {
-    _hold.enabled = _languages.enabled = _manage.enabled = on;
-    _open.enabled = on && !_setup;
+    _hold.enabled = _languages.enabled = _canManage = on;
+    _open.enabled = _audioFile.enabled = on && !_setup;
     _settings.enabled = _prefs.enabled = !_setup && !_sheet && (on || !_languages.numberOfItems);
     [self updateHome];
 }
@@ -542,9 +551,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 - (void)settings:(id)sender {
     if (_sheet || (!_setup && !_settings.enabled))
         return;
-    [self show:nil];
     if (!_setup)
         [self configure:NO];
+    [self show:nil];
 }
 - (void)configure:(BOOL)guide {
     __weak Controller *weak = self;
@@ -575,7 +584,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _setup.complete = ^{
       [weak finishSetup];
     };
-    _open.enabled = _prefs.enabled = NO;
+    _open.enabled = _audioFile.enabled = _prefs.enabled = NO;
     _window.contentView = _setup;
     [self updateHome];
     [_setup focus];
@@ -585,11 +594,11 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [_setup cancelRecording];
     _setup = nil;
     _window.contentView = _home;
-    _settings.enabled = _prefs.enabled = _manage.enabled || _state == Ready;
-    _open.enabled = _state == Ready;
+    _settings.enabled = _prefs.enabled = _canManage || _state == Ready;
+    _open.enabled = _audioFile.enabled = _state == Ready;
     [self updateHome];
     [_window recalculateKeyViewLoop];
-    [_window makeFirstResponder:_hold.enabled ? _hold : _manage];
+    [_window makeFirstResponder:_hold.enabled ? _hold : _getPacks];
 }
 - (void)applicationDidBecomeActive:(NSNotification *)note {
     [_setup refreshAccess];
@@ -599,7 +608,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         [self updateHome];
 }
 - (void)packSheet:(id)sender {
-    if (_sheet || !_manage.enabled)
+    if (_sheet || !_canManage)
         return;
     _state = Loading;
     [self controls:NO];
@@ -794,6 +803,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 - (void)windowWillClose:(NSNotification *)note {
     if (note.object != _window)
         return;
+    if (_state == Importing)
+        [self cancelImport:nil];
     [_setup cancelRecording];
     // Closing settings must not leave the global shortcut disabled.
     if (_setup && [NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"])
@@ -892,7 +903,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     ++_take;
     NSUInteger token = _take;
     [self setupPreview];
-    _settings.enabled = _prefs.enabled = _open.enabled = _languages.enabled = _manage.enabled = NO;
+    _settings.enabled = _prefs.enabled = _open.enabled = _audioFile.enabled = _languages.enabled = _canManage = NO;
     if (source == 2) {
         [_overlay show];
     }
@@ -1059,7 +1070,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         NSString *lang = languageTitle(self->_engine.selected ?: @"auto");
         if (!replay && [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"])
             lang = [lang stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
-        [self ready:error ?: (replay ? [@"WAV · " stringByAppendingString:lang] : lang)];
+        [self ready:error ?: lang];
         if (self->_testOutput) {
             NSDictionary *summary = @{
                 @"ok" : @(!bad && text.length > 0),
@@ -1078,28 +1089,124 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     });
 }
 - (void)choose:(id)sender {
-    if (!_open.enabled || _setup || _sheet)
+    if (!_open.enabled || _setup || _sheet || _state != Ready)
         return;
     [self show:nil];
     NSOpenPanel *panel = NSOpenPanel.openPanel;
+    panel.title = TV(@"Transcribe Audio File…");
+    panel.message = TV(@"Choose an audio file to turn speech into text on this Mac.");
+    panel.prompt = TV(@"Transcribe");
+    panel.allowedContentTypes = audioFileTypes();
     panel.allowsMultipleSelection = NO;
+    panel.canChooseDirectories = NO;
+    NSString *previous = _status.stringValue;
     _state = Loading;
     [self controls:NO];
     [panel beginSheetModalForWindow:_window
                   completionHandler:^(NSModalResponse result) {
-                    if (result == NSModalResponseOK)
-                        [self replay:panel.URL];
+                    if (result == NSModalResponseOK && panel.URL)
+                        [self transcribeFile:panel.URL using:nil];
                     else
-                        [self ready:@""];
+                        [self ready:previous];
                   }];
 }
+- (void)cancelImport:(id)sender {
+    [_importProgress cancel];
+    _cancelFile.enabled = NO;
+}
+- (void)transcribeFile:(NSURL *)url using:(NSURL *)program {
+    _state = Importing;
+    ++_take;
+    NSProgress *job = [NSProgress discreteProgressWithTotalUnitCount:100];
+    _importProgress = job;
+    _cancelFile.enabled = YES;
+    _latency.stringValue = @"";
+    _status.stringValue = url.lastPathComponent;
+    [self controls:NO];
+    NSString *language = _languages.selectedItem.representedObject;
+    dispatch_async(_work, ^{
+      BeamEngine *engine = self->_engine;
+      engine.preview = nil;
+      BOOL started = [engine begin:language];
+      __block double last = 0;
+      AudioConsumer feed = ^BOOL(const float *pcm, size_t count, double fraction) {
+        if (job.cancelled)
+            return NO;
+        [engine feed:pcm count:count];
+        if (fraction >= 0 && clockSeconds() - last >= .15) {
+            last = clockSeconds();
+            int percent = (int)(100 * fraction);
+            dispatch_async(dispatch_get_main_queue(), ^{
+              if (self->_importProgress == job && !job.cancelled)
+                  self->_status.stringValue = [NSString stringWithFormat:@"%d%% · %@", percent, url.lastPathComponent];
+            });
+        }
+        return !engine.failure && !job.cancelled;
+      };
+      BOOL read = started && (program ? readAudioWithFFmpeg(program, url, job, feed) : readAudioFile(url, feed));
+      NSString *text = nil;
+      if (read && !job.cancelled)
+          text = [engine finish];
+      else
+          [engine cancel];
+      NSString *failure = engine.failure;
+      NSString *selected = engine.selected;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        self->_importProgress = nil;
+#if TV_REPLAY_TEST
+        if (self->_testOutput) {
+            NSCAssert(read && !failure && text.length && [selected isEqual:@"en"], @"Audio import failed");
+            NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
+            if (sample) {
+                [self replay:[NSURL fileURLWithPath:sample]];
+                return;
+            }
+        }
+#endif
+        if (job.cancelled) {
+            [self ready:@""];
+        } else if (failure) {
+            [self ready:failure];
+        } else if (!read) {
+            NSURL *fallback = program ? nil : localFFmpeg();
+            if (!fallback || !self->_window.visible) {
+                [self ready:TV(@"Cannot read this audio file.")];
+                return;
+            }
+            NSAlert *alert = [NSAlert new];
+            alert.messageText = TV(@"Try opening this file with FFmpeg?");
+            alert.informativeText = [NSString
+                stringWithFormat:TV(@"macOS could not read the audio. Use the local copy of FFmpeg at %@?"),
+                                 fallback.path];
+            [alert addButtonWithTitle:TV(@"Transcribe")];
+            [alert addButtonWithTitle:TV(@"Cancel")];
+            [alert beginSheetModalForWindow:self->_window completionHandler:^(NSModalResponse response) {
+              if (response == NSAlertFirstButtonReturn)
+                  [self transcribeFile:url using:fallback];
+              else
+                  [self ready:@""];
+            }];
+        } else if (!text.length) {
+            [self ready:TV(@"No speech detected")];
+        } else {
+            // File imports stay in the window. Never paste into another app.
+            self->_text.string = text;
+            [self->_text scrollRangeToVisible:NSMakeRange(0, 0)];
+            self->_copy.enabled = YES;
+            [self ready:[NSString stringWithFormat:@"%@ · %@", languageTitle(selected ?: language),
+                                                   url.lastPathComponent]];
+        }
+      });
+    });
+}
+#if TV_REPLAY_TEST
 - (void)replay:(NSURL *)url {
     _state = Replaying;
     [self controls:NO];
     ++_take;
     if (_testOutput)
         [_overlay show];
-    _status.stringValue = @"WAV…";
+    _status.stringValue = TV(@"Transcribing…");
     [self setupPreview];
     NSString *language = _languages.selectedItem.representedObject;
     dispatch_async(_control, ^{
@@ -1107,7 +1214,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       if (!file || file.processingFormat.channelCount != 1 || file.processingFormat.sampleRate != 16000 ||
           file.length < 3200 || file.length > 16000 * 300) {
           dispatch_async(dispatch_get_main_queue(), ^{
-            [self ready:TV(@"Choose a 16 kHz mono WAV, 0.2 s to 5 min.")];
+            [self ready:TV(@"Audio unavailable")];
           });
           return;
       }
@@ -1170,7 +1277,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       [self finishAt:clockSeconds() replay:YES];
     });
 }
+#endif
 - (void)applicationWillTerminate:(NSNotification *)notification {
+    [_importProgress cancel];
     _binding.close();
     if (_handler)
         RemoveEventHandler(_handler);

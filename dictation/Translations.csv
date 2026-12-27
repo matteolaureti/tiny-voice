@@ -57,14 +57,12 @@ Use ⌃ or ⌥ with a key, or F1–F20.|Usa ⌃ o ⌥ con un tasto, oppure F1–
 Shortcut in use. Try another.|Combinazione occupata. Riprova.|Atajo en uso. Prueba otro.|Raccourci pris. Essayez un autre.|Schon belegt. Andere Tasten wählen.|Atalho em uso. Tente outro.
 Esc to cancel|Esc per annullare|Esc para cancelar|Échap pour annuler|Esc zum Abbrechen|Esc para cancelar
 Automatic|Automatica|Automático|Automatique|Automatisch|Automático
-Open WAV…|Apri WAV…|Abrir WAV…|Ouvrir un WAV…|WAV öffnen…|Abrir WAV…
 Hide Tiny Voice|Nascondi Tiny Voice|Ocultar Tiny Voice|Masquer Tiny Voice|Tiny Voice ausblenden|Ocultar Tiny Voice
 Quit Tiny Voice|Esci da Tiny Voice|Salir de Tiny Voice|Quitter Tiny Voice|Tiny Voice beenden|Sair do Tiny Voice
 Edit|Modifica|Edición|Édition|Bearbeiten|Editar
 Copy|Copia|Copiar|Copier|Kopieren|Copiar
 Paste|Incolla|Pegar|Coller|Einsetzen|Colar
 Select All|Seleziona tutto|Seleccionar todo|Tout sélectionner|Alles auswählen|Selecionar tudo
-Manage language packs|Gestisci pacchetti lingua|Gestionar paquetes de idiomas|Gérer les packs de langues|Sprachpakete verwalten|Gerir pacotes de idiomas
 Transcript|Trascrizione|Transcripción|Transcription|Transkript|Transcrição
 Time from release to final text|Dal rilascio al testo finale|Desde que sueltas hasta el texto final|Du relâchement au texte final|Vom Loslassen bis zum fertigen Text|Tempo até ao texto final após soltar
 Copy transcript|Copia trascrizione|Copiar transcripción|Copier la transcription|Transkript kopieren|Copiar transcrição
@@ -115,7 +113,6 @@ Stop dictation|Termina dettatura|Finalizar dictado|Terminer la dictée|Diktat be
 Release|Rilascia|Soltar|Relâcher|Loslassen|Soltar
 Audio unavailable|Audio non disponibile|Audio no disponible|Audio indisponible|Audio nicht verfügbar|Áudio indisponível
 No speech detected|Nessuna voce|No se detectó voz|Aucune voix détectée|Keine Sprache erkannt|Nenhuma voz detetada
-Choose a 16 kHz mono WAV, 0.2 s to 5 min.|Seleziona un WAV mono a 16 kHz, da 0,2 s a 5 min.|Elige un WAV mono a 16 kHz de 0,2 s a 5 min.|Choisissez un WAV mono 16 kHz de 0,2 s à 5 min.|Mono-WAV mit 16 kHz, 0,2 s bis 5 Min. wählen.|Escolha um WAV mono a 16 kHz de 0,2 s a 5 min.
 Nothing inserted|Nessun inserimento|Sin inserción|Aucune insertion|Nichts eingefügt|Nada inserido
 Allow Accessibility in Settings|Autorizza Accessibilità nelle impostazioni|Autoriza Accesibilidad en Ajustes|Autorisez Accessibilité dans Réglages|Bedienungshilfen in Einstellungen erlauben|Permita Acessibilidade nas Definições
 Field unavailable|Campo non disponibile|Campo no disponible|Champ indisponible|Feld nicht verfügbar|Campo indisponível
@@ -143,3 +140,9 @@ Close|Chiudi|Cerrar|Fermer|Schließen|Fechar
 Automatic updates|Aggiornamenti automatici|Actualizaciones automáticas|Mises à jour automatiques|Automatische Updates|Atualizações automáticas
 Install Updates Automatically|Installa gli aggiornamenti automaticamente|Instalar actualizaciones automáticamente|Installer les mises à jour automatiquement|Updates automatisch installieren|Instalar atualizações automaticamente
 Update available…|Aggiornamento disponibile…|Actualización disponible…|Mise à jour disponible…|Update verfügbar…|Atualização disponível…
+Transcribe Audio File…|Trascrivi file audio…|Transcribir archivo de audio…|Transcrire un fichier audio…|Audiodatei transkribieren…|Transcrever ficheiro de áudio…
+Choose an audio file to turn speech into text on this Mac.|Scegli un file audio per trascriverne il parlato su questo Mac.|Elige un archivo de audio para transcribirlo en este Mac.|Choisissez un fichier audio à transcrire sur ce Mac.|Wähle eine Audiodatei aus, um sie auf diesem Mac zu transkribieren.|Escolha um ficheiro de áudio para o transcrever neste Mac.
+Transcribe|Trascrivi|Transcribir|Transcrire|Transkribieren|Transcrever
+Cannot read this audio file.|Impossibile leggere questo file audio.|No se puede leer este archivo de audio.|Impossible de lire ce fichier audio.|Diese Audiodatei kann nicht gelesen werden.|Não foi possível ler este ficheiro de áudio.
+Try opening this file with FFmpeg?|Prova ad aprire il file con FFmpeg?|¿Intentar abrir este archivo con FFmpeg?|Essayer d’ouvrir ce fichier avec FFmpeg ?|Diese Datei mit FFmpeg öffnen?|Tentar abrir este ficheiro com o FFmpeg?
+macOS could not read the audio. Use the local copy of FFmpeg at %@?|macOS non riesce a leggere l’audio. Vuoi usare la copia locale di FFmpeg in %@?|macOS no pudo leer el audio. ¿Usar la copia local de FFmpeg en %@?|macOS ne peut pas lire cet audio. Utiliser la copie locale de FFmpeg située dans %@ ?|macOS konnte die Audiodatei nicht lesen. Lokale FFmpeg-Version unter %@ verwenden?|O macOS não conseguiu ler o áudio. Usar a cópia local do FFmpeg em %@?
