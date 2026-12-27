@@ -1,5 +1,144 @@
 # Tiny Voice benchmarks on Apple M1
 
+**16 min 5 s of recorded speech took 12.58 s to process** with automatic
+language detection. That's the median of five warm runs on a MacBook Air
+M1 with 8 GB of memory. Each test below answers a different question.
+
+| What we measured | Result | Test |
+| --- | ---: | --- |
+| [File throughput](#file-recognition) | **76.7×** real time | 44 recordings, one at a time |
+| [Word error rate](#word-errors) | **5.60%** | 1,875 reference words |
+| [Time to final text](#shortcut-release) | **393 ms** | 8 simulated releases at normal speed |
+| [Language detection](#detection-and-file-throughput) | **12/12** | 3 synthetic clips in each of 4 languages |
+| [App footprint](#memory-and-disk-use) | **106.2 MB** | Installed app open, one snapshot |
+
+## Private recordings · Tiny Voice 0.6.1
+
+We used the app's BeamEngine through Replay on macOS 27.2.1 with the
+four-language starter pack. The 44 private recordings are in Italian
+and total 964.9 seconds. We scored against 1,875 words transcribed by ear.
+We used this set during development, so it measures repeatability on one
+workload. The recordings and transcripts stay private.
+
+### File recognition
+
+We ran `Replay auto batch` in a fresh process for each pass. The runner
+read each 16 kHz mono WAV, started a session, detected the language and
+decoded the complete file with Rust beam width 8. We summed the per-file
+times, excluding app startup, initial model loading, one extra warm-up
+clip and JSON output. We divided 964.9 seconds by this sum for each run.
+
+| Run | CPU idle before | Processing | Real-time multiple | CLI peak memory |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 72.0% | 15.986 s | 60.4× | 389.1 MB |
+| 2 | 77.7% | 12.435 s | 77.6× | 427.1 MB |
+| 3 | 78.7% | 11.487 s | 84.0× | 428.5 MB |
+| 4 | 74.4% | 12.581 s | 76.7× | 425.6 MB |
+| 5 | 77.5% | 14.599 s | 66.1× | 398.4 MB |
+
+The Mac ran on AC power. We waited for quieter periods and sampled
+system-wide idle CPU time over the six seconds before each pass. Background
+apps stayed open. The five passes ran separately from MacParakeet. Median
+wall time including startup, the extra clip and output was 13.12 s.
+The peak column measures the entire Replay process with `/usr/bin/time -l`.
+It includes full-file buffers. See [app memory](#memory-and-disk-use) for
+short live replays and the installed app.
+
+**Four of five runs exceeded 66×**, the rounded result from the earlier
+[four-language test](#detection-and-file-throughput). At exactly 66× the
+same duration would take 14.62 s. The median here was 2.04 s shorter.
+Clip lengths, languages and system load differed between tests. The gap
+does not measure a software update.
+
+[Run chart](benchmarks/throughput.png) · [Chart data](benchmarks/throughput.csv)
+
+### Word errors
+
+Automatic detection selected the correct language on all 44 recordings
+in each of the five passes. The word error count stayed at 105.
+
+<p align="center"><img src="benchmarks/word-errors.png" width="560" alt="Tiny Voice made 105 word errors and MacParakeet V3 made 119 on 1,875 reference words. Lower is better."></p>
+
+[Chart data](benchmarks/word-errors.csv)
+
+MacParakeet 0.8.10 used the V3 CLI in raw mode, with history and speaker
+detection off. We scored the raw transcript from each file against the
+same references. Every pass returned 119 errors. Both engines received
+the same warm-up clip followed by the same 44 files in the same order.
+
+| Engine | Passes | Errors per pass | Word error rate |
+| --- | ---: | ---: | ---: |
+| Tiny Voice, automatic | 5 | 105 | 5.60% |
+| MacParakeet V3 | 3 | 119 | 6.35% |
+
+The scorer case-folds text, normalizes Unicode and apostrophes, treats “okay”
+and “ok” as equivalent, and ignores punctuation outside words. It sums word
+insertions, deletions and substitutions across files and divides by the
+reference word count. A change of 14 errors is 0.75 percentage points on
+this set. No test of statistical significance was performed.
+
+### MacParakeet V3 timing
+
+We ran these passes after the Tiny Voice tests. For MacParakeet we timed
+the interval from the warm-up JSON file's last write to the final JSON
+file's last write. That includes conversion and output writes. Tiny Voice
+reports internal file times before JSON serialization. Both exclude model
+startup from the warm interval.
+
+| Run | CPU idle before | Warm interval | Real-time multiple | Full command |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 77.8% | 17.930 s | 53.8× | 97.829 s |
+| 2 | 81.7% | 13.461 s | 71.7× | 14.341 s |
+| 3 | 79.6% | 13.202 s | 73.1× | 14.078 s |
+
+The median warm interval was **13.46 s (71.7×)**. Full commands included
+startup and one extra warm-up file. Core ML compilation was observed during
+the first launch. The timing boundaries, test order and background load
+limit comparisons. The observed difference from Tiny Voice's 76.7×
+cannot establish a speed advantage or predict shortcut latency.
+
+### Earlier runs under heavier load
+
+Compilation was running during this earlier session. The two engines
+also overlapped for part of it. The three timed passes per mode ran in
+the order auto, Italian, Italian, auto, Italian, auto.
+
+| Tiny Voice mode | Pass 1 | Pass 2 | Pass 3 | Median | Audio per second |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Automatic | 75.18 s | 78.05 s | 68.81 s | 75.18 s | 12.8× |
+| Italian selected | 43.77 s | 46.66 s | 73.42 s | 46.66 s | 20.7× |
+
+One warm MacParakeet V3 pass took 101.76 s and returned 119 errors
+(6.35% WER). The timing conditions make this a poor baseline for
+estimating an optimization's impact.
+
+### Shortcut release
+
+We replayed the same eight recordings at normal speed (134.2 seconds, 248
+reference words). We ran the default configuration first and then forced a
+full 200 ms tail with preview disabled. The release is simulated 200 ms before
+the file ends. The timer includes any remaining audio wait and final decoding.
+It stops before app insertion. It excludes real microphone, physical key and
+destination app behavior.
+
+| Mode | Median | p90 | Below 250 ms | Word errors |
+| --- | ---: | ---: | ---: | ---: |
+| Adaptive tail and live preview | 393 ms | 714 ms | 4/8 | 11 |
+| Full tail and no preview | 515 ms | 5,284 ms | 0/8 | 11 |
+
+All eight default replays produced a preview before release. Five of eight
+pairs improved. The difference between medians was 122 ms (24%). On this
+small sample the nearest-rank p90 equals the slowest clip. System load varied.
+The combination of fixed test order and two changed settings limits how much
+we can attribute to either optimization.
+
+We also replayed all 44 files with a 10× prefix and the final second at
+real speed. Language detection chose Italian every time. All clips showed
+a preview before release. Median latency was 321 ms, p90 was 596 ms and
+14/44 finished below 250 ms. Word errors totaled 105 (5.60% WER).
+Accelerated playback changes scheduling. These results are useful for
+regression testing and do not predict live latency.
+
 ## Multilingual starter pack
 
 We used a MacBook Air M1 with 8 GB of memory and macOS 27.2.1. The tests
@@ -27,11 +166,17 @@ Elapsed times for the folder were 0.853, 0.873, 0.841, 0.850, 0.838 and
 Timing includes WAV reads, language detection and final decoding. It excludes
 model loading, speech synthesis, the warm-up and JSON output.
 
-We counted a match when the selected language matched the clip and the
-transcript was nonempty. This checks language selection on 12 synthetic
-examples. It gives no estimate of word accuracy or of detection across the
-full catalog. The [longer recordings](#file-recognition) used for a separate
-test under a different system load took more time per second of audio.
+In the original six passes we counted a match when the selected language
+matched the clip and the transcript was nonempty. This checks language
+selection on 12 synthetic examples. It gives no estimate of word accuracy
+or of detection across the full catalog.
+
+In the follow-up session we regenerated the same 12 examples and ran
+three more passes after the private recordings. All 12 language labels
+matched in each run. Processing took 1.281, 1.034 and 0.960 s, a median
+of **54.5× real time**. CPU idle before these runs ranged from 52.6%
+to 73.0%. The shorter workload and changing background activity make
+this result sensitive to small timing differences.
 
 ### Memory and disk use
 
@@ -84,69 +229,7 @@ four times and may show the live overlay. To inspect the installed app,
 use `footprint -p PID --noCategories -f bytes` with its process ID and read
 `phys_footprint` and `phys_footprint_peak`.
 
-## Private recordings · 0.6.1 release candidate
-
-We used the app's BeamEngine through Replay on an 8 GB MacBook Air M1
-running macOS 27.2.1. The standard pack was installed. Audio came from 44
-private Italian recordings totaling 964.9 seconds. We scored against 1,875
-words transcribed by ear. This set was used during development. Treat this
-as a regression check on one workload.
-
-### File recognition
-
-The Tiny Voice runner reads each 16 kHz mono file, opens one decoding session,
-feeds all audio and finalizes the text. Its clock includes WAV loading but
-excludes process and initial model setup, JSON serialization and the warm-up
-clip. We used one extra warm-up before each pass. The three timed passes per
-mode ran in the order auto, Italian, Italian, auto, Italian, auto.
-
-| Tiny Voice mode | Pass 1 | Pass 2 | Pass 3 | Median | Audio per second |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Automatic | 75.18 s | 78.05 s | 68.81 s | 75.18 s | 12.8× |
-| Italian selected | 43.77 s | 46.66 s | 73.42 s | 46.66 s | 20.7× |
-
-MacParakeet 0.8.10 used the V3 CLI in raw mode with history and speaker
-detection disabled. One warm pass returned 119 errors (6.35% WER) in 101.76 s.
-The CLI measurement starts at the warm-up JSON write and includes conversion
-and output writes. Cold Core ML initialization is excluded. Other work on
-this Mac included compilation and the two engines overlapped for part of the
-test. We report the observed times separately because of these conditions.
-Use the word error counts to compare the outputs.
-
-The scorer case-folds text, normalizes Unicode and apostrophes, treats “okay”
-and “ok” as equivalent, and ignores punctuation outside words. It sums word
-insertions, deletions and substitutions across files and divides by the
-reference word count. A change of 14 errors is 0.75 percentage points on
-this set. No test of statistical significance was performed.
-
-### Shortcut release
-
-We replayed the same eight recordings at normal speed (134.2 seconds, 248
-reference words). We ran the default configuration first and then forced a
-full 200 ms tail with preview disabled. The release is simulated 200 ms before
-the file ends. The timer includes any remaining audio wait and final decoding.
-It stops before app insertion. It excludes real microphone, physical key and
-destination app behavior.
-
-| Mode | Median | p90 | Below 250 ms | Word errors |
-| --- | ---: | ---: | ---: | ---: |
-| Adaptive tail and live preview | 393 ms | 714 ms | 4/8 | 11 |
-| Full tail and no preview | 515 ms | 5,284 ms | 0/8 | 11 |
-
-All eight default replays produced a preview before release. Five of eight
-pairs improved. The difference between medians was 122 ms (24%). On this
-small sample the nearest-rank p90 equals the slowest clip. System load varied.
-The combination of fixed test order and two changed settings limits how much
-we can attribute to either optimization.
-
-We also replayed all 44 files with a 10× prefix and the final second at
-real speed. Language detection chose Italian every time. All clips showed
-a preview before release. Median latency was 321 ms, p90 was 596 ms and
-14/44 finished below 250 ms. Word errors totaled 105 (5.60% WER).
-Accelerated playback changes scheduling. These results are useful for
-regression testing and do not predict live latency.
-
-### Run a local benchmark
+## Run a local benchmark
 
 Build Replay with `make replay`. Put your own 16 kHz mono WAV files outside
 the repository. To score accuracy, add a UTF-8 reference file beside each WAV,

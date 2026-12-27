@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="900" viewBox="0 0 1200 900" role="img">
+<title>Transcription on Apple M1</title>
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#f5f8ff"/>
+<text x="60" y="122.80255670103094" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="71">Transcription on Apple M1</text>
+<text x="60" y="176.6392577319588" text-anchor="start" fill="#455c80" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="40">44 recordings · Automatic language detection</text>
+<text x="60" y="280.959035628866" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="45.13740618556701">Run 1</text>
+<text x="1140" y="282.80064180123713" text-anchor="end" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="50.55389492783505">60.4×</text>
+<rect x="60" y="305.47551637113406" width="1080" height="24.398597938144334" rx="4" fill="#cddaf0"/>
+<rect x="60" y="305.47551637113406" width="776.5714285714286" height="24.398597938144334" rx="4" fill="#455c80"/>
+<text x="60" y="402.9520253195876" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="45.13740618556701">Run 2</text>
+<text x="1140" y="404.79363149195876" text-anchor="end" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="50.55389492783505">77.6×</text>
+<rect x="60" y="427.4685060618557" width="1080" height="24.398597938144334" rx="4" fill="#cddaf0"/>
+<rect x="60" y="427.4685060618557" width="997.7142857142857" height="24.398597938144334" rx="4" fill="#455c80"/>
+<text x="60" y="524.9450150103094" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="45.13740618556701">Run 3</text>
+<text x="1140" y="526.7866211826805" text-anchor="end" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="50.55389492783505">84.0×</text>
+<rect x="60" y="549.4614957525773" width="1080" height="24.398597938144334" rx="4" fill="#cddaf0"/>
+<rect x="60" y="549.4614957525773" width="1080" height="24.398597938144334" rx="4" fill="#455c80"/>
+<text x="60" y="646.9380047010311" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="45.13740618556701">Run 4 · median</text>
+<text x="1140" y="648.7796108734022" text-anchor="end" fill="#204cdf" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="50.55389492783505">76.7×</text>
+<rect x="60" y="671.4544854432991" width="1080" height="24.398597938144334" rx="4" fill="#cddaf0"/>
+<rect x="60" y="671.4544854432991" width="986.1428571428572" height="24.398597938144334" rx="4" fill="#204cdf"/>
+<text x="60" y="768.9309943917527" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="45.13740618556701">Run 5</text>
+<text x="1140" y="770.7726005641239" text-anchor="end" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="50.55389492783505">66.1×</text>
+<rect x="60" y="793.4474751340207" width="1080" height="24.398597938144334" rx="4" fill="#cddaf0"/>
+<rect x="60" y="793.4474751340207" width="849.8571428571429" height="24.398597938144334" rx="4" fill="#455c80"/>
+<text x="908.57" y="254" text-anchor="middle" fill="#723516" font-family="Arial, sans-serif" font-weight="700" font-size="38">66×</text>
+<path d="M908.57 270 V838" stroke="#f5f8ff" stroke-width="9" stroke-dasharray="14 8"/>
+<path d="M908.57 270 V838" stroke="#a64719" stroke-width="5" stroke-dasharray="14 8"/>
+</svg>

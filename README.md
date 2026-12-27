@@ -1,43 +1,93 @@
-<p align="center"><img src="docs/icon.png" width="104" alt=""></p>
-<h1 align="center">Tiny Voice</h1>
-<p align="center"><strong>Offline dictation with automatic language detection for Apple Silicon.</strong></p>
-<p align="center">75 languages and variants · 38 packs · macOS 15+ · GPL-3.0-or-later</p>
+<p align="center"><img src="docs/icon.png" width="88" alt="Tiny Voice"></p>
 
-<p align="center"><img src="docs/preview.gif" width="360" alt="The floating audio meter and live caption update while dictating a sentence."></p>
+<h1 align="center">Offline Dictation for Mac with Tiny Voice</h1>
 
-**[Download Tiny Voice for Apple Silicon (ZIP)](../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.zip)** · [Disk image (DMG)](../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.dmg) · [Release notes and checksums](../../releases/tag/v0.6.1)
+<p align="center"><strong>Hold the keys, speak, then release to type.</strong><br>
+Automatic language detection runs on your Mac. Choose from 75 languages and variants.</p>
 
-Hold **Control + Option + D** in a text field, speak, then release to type.
-Leave the language set to **Automatic** and switch languages between
-dictations without touching a menu. Live captions, automatic copying, text
-insertion and the shortcut are all configurable.
+<p align="center"><a href="../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.zip"><strong>Download for Mac · 41.4 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.6.1">Release notes</a><br>
+Apple Silicon · macOS 15+ · Free and open source</p>
 
-Tiny Voice is an independent native Mac app built on [TinyASR](https://github.com/dkaraush/tinyasr),
-the speech recognition library and models released by
+| **76.7× real time** | **106 MB of RAM** | **82.6 MB on disk** |
+| :---: | :---: | :---: |
+| 44 files · Auto · M1 | App open · M1 | 4 languages included |
+
+<p align="center"><img src="docs/preview.gif" width="360" alt="A live caption follows the speaker as they dictate a sentence about catching a train."></p>
+
+## Dictate where you already write
+
+Click a text field in your editor, email or chat. Hold **Control + Option + D**
+and speak. Release the keys to insert the final text.
+
+- **Switch languages between messages.** Automatic detection picks from your
+  installed languages each time you dictate. You can also choose a language or script.
+- **See what the app heard.** A floating caption follows your voice while
+  you speak. Hide it in Settings if you prefer a clear screen.
+- **Choose where your words go.** Insert into the focused field, copy to the
+  clipboard or keep the transcript inside Tiny Voice. You can change the shortcut.
+- **Work offline.** The four included languages are ready on first launch.
+  You can dictate without an account or a connection.
+
+Tiny Voice is an independent Mac app built with [TinyASR](https://github.com/dkaraush/tinyasr),
+the open-source speech recognition library and models from
 [Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR).
-Speech recognition and language detection run on your Mac, even offline.
 
-## Storage and memory
+## 16 min 5 s of audio in 12.58 seconds
 
-| Download | Installed with four languages | Memory while open | Peak memory in short replays |
-| ---: | ---: | ---: | ---: |
-| **41.4 MB** ZIP | **82.6 MB** | **106 MB** | **136–147 MB** |
+On an **M1 MacBook Air with 8 GB of RAM**, Tiny Voice processed 44 recordings
+one at a time with automatic language detection. Across five warm runs,
+the median was **76.7× real time**. Four runs passed the 66× mark from our
+earlier test on short synthetic clips.
 
-Measured on a MacBook Air M1 with 8 GB of memory. Disk usage includes the app
-and its working model. The open-app value is a snapshot of the installed
-release. Peaks come from eight short runs of the replay test app and can
-vary with dictation length and language pack.
+<p align="center"><img src="docs/benchmarks/throughput.png" width="560" alt="Five runs on 44 files reached 60.4×, 77.6×, 84.0×, 76.7× and 66.1× real time. The dashed line marks 66×."></p>
 
-## Automatic language detection
+All 44 recordings were in Italian. Tiny Voice identified the language
+every time. In three more runs on **12 synthetic clips across four languages**,
+it picked the right language for all 12 and processed them at a median of
+54.5× real time.
 
-The standard edition comes with **🇬🇧 English, 🇪🇸 Spanish, 🇮🇹 Italian and
-🇵🇹 Portuguese** in one shared pack. No account or first-run model download
-is needed. Add more from **Settings → Language**. For example, installing
-the French and German pack brings the automatic choices to six.
+Background work matters. During an earlier session with builds running,
+the engine processed the same 44 recordings at a median of 12.8×.
 
-TinyLID listens to speech detected by Silero and selects one of the installed
-languages for each dictation. The first caption can change as more speech
-arrives. For a particular writing system, choose it manually.
+### How soon do the words appear?
+
+Live captions appear as you speak. When you release the shortcut, Tiny Voice
+can finish early after silence or keep up to 200 ms of trailing speech.
+Across eight real-time replays, the median wait for final text fell from
+**515 ms to 393 ms** when we replaced a fixed delay and turned on
+live captions. That’s **24% less waiting** with the same word error count.
+The timer stops before insertion into the active app.
+
+### How accurate was it?
+
+<p align="center"><img src="docs/benchmarks/word-errors.png" width="560" alt="Tiny Voice made 105 word errors and MacParakeet V3 made 119 on 1,875 reference words. Lower is better."></p>
+
+On the same 44 recordings, the word error rate was **5.60% for Tiny Voice**
+and **6.35% for MacParakeet V3**.
+We used these recordings during development. Results can change with
+the speaker, language and microphone.
+
+[See all five runs, the MacParakeet V3 comparison and how to repeat the tests](docs/BENCHMARKS.md)
+
+## Four languages in one 36.9 MB model
+
+**🇬🇧 English · 🇪🇸 Spanish · 🇮🇹 Italian · 🇵🇹 Portuguese**
+
+The app occupies 45.7 MB, including a compressed copy of the starter pack.
+On first launch it expands that pack locally. Add only the languages you use
+from **Settings → Language**. Most packs take 30–40 MB to download.
+Installing all 38 packs would take 1.56 GB for the models alone.
+
+TinyLID selects a language from the installed packs for each dictation.
+Early captions can change as more speech arrives. You can also select
+a particular writing system manually.
+
+We measured **106 MB** of memory with the installed app open.
+Short dictation replays peaked at **136–147 MB** in the test app.
+[Longer recordings and batch processing can use more](docs/BENCHMARKS.md).
+
+<details>
+<summary><strong>Explore all 75 languages and variants across 38 packs</strong></summary>
 
 ### Supported languages
 
@@ -79,24 +129,7 @@ scripts, and Latin and Cyrillic options for Serbian and Uzbek.
 The app interface follows macOS in English, French, German, Italian,
 Portuguese or Spanish, with English as the fallback.
 
-## Performance on Apple Silicon
-
-| Improvement | Result on Apple M1 |
-| --- | --- |
-| **Automatic language detection** | Correctly identified all 12 synthetic clips across the four included languages in each of six runs. |
-| **Faster final text** | Adaptive timing with captions on cut median release-to-text time by **24%** in replay, from **515 ms to 393 ms**, compared with a fixed delay and captions off. Both configurations made the same number of word errors. |
-| **Local file processing** | With automatic detection, **56.3 s** of synthetic audio took **0.85 s** to process (about **66×** real time). On 44 private recordings under heavier load, the median was **12.8×** real time. |
-| **On-demand models** | The starter model takes **36.9 MB** after extraction. Installing every recognition pack would take **1.56 GB** for models alone. |
-
-The app uses a lightweight decoder for live captions and the TinyASR Rust
-decoder with beam width 8 for the final text. Four CPU workers share the
-work. The decoder reuses buffers and skips candidates below the beam cutoff.
-At key release, Tiny Voice can finish early after silence or keep up to
-200 ms of trailing audio when speech may still be present.
-
-The language test measures selection on synthetic speech. The latency
-comparison used eight real-time replays and excludes text insertion.
-[See the test methods, accuracy results and limitations](docs/BENCHMARKS.md).
+</details>
 
 ## Install and set up
 
@@ -113,8 +146,8 @@ Open **Settings → Show guide** to walk through it again.
 
 ## Language packs and privacy
 
-Installing or removing a pack affects all languages in that pack. Additional downloads are
-about 30–40 MB each. Tiny Voice checks SHA-256 hashes before and after
+Installing or removing a pack affects all languages in that pack.
+Tiny Voice checks SHA-256 hashes before and after
 decompression and saves each model atomically. An update preserves the
 existing selection, including packs you removed.
 
@@ -159,6 +192,11 @@ smaller app with language and voice detection only. Install a recognition
 pack from Settings before dictating.
 
 ## Development
+
+Silero detects speech. A lightweight decoder handles live captions while
+the TinyASR Rust decoder uses beam width 8 for final text. Four CPU workers
+share the work. The decoder reuses buffers and skips candidates below
+the beam cutoff.
 
 ```sh
 make check              # Model verification, removal and silence handling
