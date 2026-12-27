@@ -143,7 +143,7 @@ regression testing and do not predict live latency.
 
 We used a MacBook Air M1 with 8 GB of memory and macOS 27.2.1. The tests
 below use automatic language detection and only the four-language pack.
-The public ZIP contains Tiny Voice 0.6.1 for Apple Silicon.
+Storage and app memory measurements below use Tiny Voice 0.6.1 for Apple Silicon.
 
 ### Detection and file throughput
 
