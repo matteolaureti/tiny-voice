@@ -1,6 +1,90 @@
 # Tiny Voice benchmarks on Apple M1
 
-## 0.6.1 release candidate
+## Multilingual starter pack
+
+We used a MacBook Air M1 with 8 GB of memory and macOS 27.2.1. The tests
+below use automatic language detection and only the four-language pack.
+The public ZIP contains Tiny Voice 0.6.1 for Apple Silicon.
+
+### Detection and file throughput
+
+We generated three short sentences for each of four macOS voices with
+`say -r 150`. We converted them to 16 kHz mono WAV, interleaved the languages,
+and passed all 12 files to the same process. One English warm-up file was
+excluded from each pass. The command-line runner used the app's BeamEngine
+and decoded each complete file without waiting for playback.
+
+| Voice | Expected language | Distinct clips | Correctly identified in each pass |
+| --- | --- | ---: | ---: |
+| Samantha | English | 3 | 3/3 |
+| Mónica | Spanish | 3 | 3/3 |
+| Luciana | Portuguese | 3 | 3/3 |
+| Alice | Italian | 3 | 3/3 |
+
+The same 56.344 seconds of audio were processed six times in two sessions.
+Elapsed times for the folder were 0.853, 0.873, 0.841, 0.850, 0.838 and
+1.076 seconds. The median was about 0.85 s, or **66× real time**.
+Timing includes WAV reads, language detection and final decoding. It excludes
+model loading, speech synthesis, the warm-up and JSON output.
+
+We counted a match when the selected language matched the clip and the
+transcript was nonempty. This checks language selection on 12 synthetic
+examples. It gives no estimate of word accuracy or of detection across the
+full catalog. The [longer recordings](#file-recognition) used for a separate
+test under a different system load took more time per second of audio.
+
+### Memory and disk use
+
+All MB and GB values use decimal units. We measured the main app process,
+excluding other system processes.
+
+| Measurement | Result | Method |
+| --- | ---: | --- |
+| Standard ZIP / DMG | 41.4 / 42.4 MB | Published asset sizes |
+| Installed app | 45.7 MB | Allocated blocks across regular files, including the compressed starter |
+| Expanded starter | 36.9 MB | Allocated blocks in the working models folder |
+| Standard installation | 82.6 MB | App plus expanded starter, excluding the downloaded installer |
+| Installed app while open | 106.2 MB | Physical footprint snapshot from macOS `footprint` |
+| Installed app high-water mark | 140.0 MB | Peak during the observed process lifetime |
+| Replay test app peak range | 135.9–147.3 MB | Maximum footprint of each isolated process via `/usr/bin/time -l` |
+
+For each memory session, a separate app process replayed the first sentence
+in each language at normal speed (4.4–5.8 seconds per clip). This test bundle
+includes Sparkle and the starter pack, uses an isolated bundle identifier,
+and reads from a file instead of opening the microphone. The measurements
+cover startup, model loading, preview and final decoding.
+
+| Language | Session 1 peak | Session 2 peak |
+| --- | ---: | ---: |
+| English | 140.0 MB | 140.3 MB |
+| Spanish | 141.7 MB | 135.9 MB |
+| Portuguese | 146.2 MB | 147.3 MB |
+| Italian | 142.7 MB | 141.1 MB |
+
+The observed peaks are not memory limits. Longer clips, other packs and
+different macOS versions can change the result. Across the [catalog](../dictation/packs.json),
+the 38 expanded model files total 1,557,228,979 bytes. Only installed packs
+take up working model space.
+
+### Repeat the starter test
+
+Run from the repository root with the four named macOS voices available
+and only the default pack in the local build's models folder. The script
+creates temporary speech samples, prints aggregate output and cleans up.
+
+```sh
+make replay
+python3 scripts/starter_benchmark.py
+```
+
+For app memory measurements, first build the isolated test app with
+`--test-package` as described in [Signing and updates](SIGNING.md), then run
+`python3 scripts/starter_benchmark.py --memory`. This opens the replay app
+four times and may show the live overlay. To inspect the installed app,
+use `footprint -p PID --noCategories -f bytes` with its process ID and read
+`phys_footprint` and `phys_footprint_peak`.
+
+## Private recordings · 0.6.1 release candidate
 
 We used the app's BeamEngine through Replay on an 8 GB MacBook Air M1
 running macOS 27.2.1. The standard pack was installed. Audio came from 44

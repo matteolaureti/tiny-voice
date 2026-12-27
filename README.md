@@ -1,100 +1,141 @@
 <p align="center"><img src="docs/icon.png" width="104" alt=""></p>
 <h1 align="center">Tiny Voice</h1>
-<p align="center">Hold a shortcut. Speak. Release to type.</p>
-<p align="center"><strong>Offline dictation for Apple Silicon · macOS 15+ · GPL-3.0-or-later</strong></p>
+<p align="center"><strong>Offline dictation with automatic language detection for Apple Silicon.</strong></p>
+<p align="center">75 languages and variants · 38 packs · macOS 15+ · GPL-3.0-or-later</p>
 
 <p align="center"><img src="docs/preview.gif" width="360" alt="The floating audio meter and live caption update while dictating a sentence."></p>
 
 **[Download Tiny Voice for Apple Silicon (ZIP)](../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.zip)** · [Disk image (DMG)](../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.dmg) · [Release notes and checksums](../../releases/tag/v0.6.1)
 
-Hold **Control + Option + D** in a text field. Tiny Voice shows an optional
-live caption while you speak. Release to copy the final text or insert it
-into the app where you started. Customize the shortcut and these behaviors
-during setup or in Settings.
+Hold **Control + Option + D** in a text field, speak, then release to type.
+Leave the language set to **Automatic** and switch languages between
+dictations without touching a menu. Live captions, automatic copying, text
+insertion and the shortcut are all configurable.
 
-Tiny Voice is an independent Mac app built on [TinyASR](https://github.com/dkaraush/tinyasr),
+Tiny Voice is an independent native Mac app built on [TinyASR](https://github.com/dkaraush/tinyasr),
 the speech recognition library and models released by
 [Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR).
-One **32.2 MB** compressed pack covers English, Italian, Spanish and Portuguese.
-After installation, dictation runs on your Mac without a network connection.
+Speech recognition and language detection run on your Mac, even offline.
 
-## What fits in one language pack?
+## Storage and memory
 
-We tested the standard pack on a MacBook Air with an Apple M1 and 8 GB of memory.
-The same **44 Italian recordings** contained **16 min 5 s** of speech and
-**1,875 reference words**. Lower word error rate (WER) is better.
+| Download | Installed with four languages | Memory while open | Peak memory in short replays |
+| ---: | ---: | ---: | ---: |
+| **41.4 MB** ZIP | **82.6 MB** | **106 MB** | **136–147 MB** |
 
-| Recognizer | Word errors | WER |
-| --- | ---: | ---: |
-| **Tiny Voice · automatic language detection** | **105** | **5.60%** |
-| Tiny Voice · Italian selected | 105 | 5.60% |
-| MacParakeet V3 · raw CLI | 119 | 6.35% |
+Measured on a MacBook Air M1 with 8 GB of memory. Disk usage includes the app
+and its working model. The open-app value is a snapshot of the installed
+release. Peaks come from eight short runs of the replay test app and can
+vary with dictation length and language pack.
 
-TinyLID identified Italian on **44 of 44** recordings. Automatic selection
-matched the fixed-language error count. Tiny Voice made 14 fewer word errors
-than MacParakeet V3 on this private development set. Results can differ for
-other speakers and languages.
+## Automatic language detection
 
-### How soon is the text ready?
+The standard edition comes with **🇬🇧 English, 🇪🇸 Spanish, 🇮🇹 Italian and
+🇵🇹 Portuguese** in one shared pack. No account or first-run model download
+is needed. Add more from **Settings → Language**. For example, installing
+the French and German pack brings the automatic choices to six.
 
-We replayed the same eight clips at real speed and measured from simulated
-key release to final text. Each configuration made 11 errors in 248 words.
+TinyLID listens to speech detected by Silero and selects one of the installed
+languages for each dictation. The first caption can change as more speech
+arrives. For a particular writing system, choose it manually.
 
-| Configuration | Median | Under 250 ms | Live caption before release |
-| --- | ---: | ---: | ---: |
-| Fixed 200 ms tail, captions off | 515 ms | 0/8 | Off |
-| **Adaptive tail, captions on** | **393 ms** | **4/8** | **8/8** |
+### Supported languages
 
-The median fell by **122 ms**. Five of eight pairs were faster. The
-recognizer keeps listening briefly if speech may still be present. When
-the ending is quiet, it can finish sooner. The small test changed two
-settings together and excludes keyboard delivery and text insertion.
+Bold entries are included. TinyASR counts the two Kurdish varieties and
+the two Norwegian written standards separately. The table groups additional
+scripts and regional variants under their language names.
 
-### How fast is file transcription?
+| A–G | G–N | N–V |
+| --- | --- | --- |
+| 🇿🇦 Afrikaans | 🇬🇷 Greek | 🇳🇴 Norwegian (Nynorsk) |
+| 🇦🇱 Albanian | 🇮🇳 Gujarati | 🇮🇳 Odia |
+| 🇪🇹 Amharic | 🇮🇱 Hebrew | 🇮🇷 Persian |
+| 🌍 Arabic | 🇮🇳 Hindi | 🇵🇱 Polish |
+| 🇦🇲 Armenian | 🇭🇺 Hungarian | 🇵🇹 **Portuguese** |
+| 🇮🇳 Assamese | 🇮🇸 Icelandic | 🇮🇳 Punjabi |
+| 🇦🇿 Azerbaijani | 🇮🇩 Indonesian | 🇷🇴 Romanian |
+| 🌐 Bashkir | 🇮🇹 **Italian** | 🇷🇺 Russian |
+| 🇧🇾 Belarusian | 🇯🇵 Japanese | 🇷🇸 Serbian |
+| 🇧🇩 Bengali | 🇮🇳 Kannada | 🇱🇰 Sinhala |
+| 🇧🇦 Bosnian | 🇰🇿 Kazakh | 🇸🇰 Slovak |
+| 🇧🇬 Bulgarian | 🇰🇭 Khmer | 🇸🇮 Slovenian |
+| 🇲🇲 Burmese | 🇰🇷 Korean | 🇪🇸 **Spanish** |
+| 🇭🇰 Cantonese | ☀️ Kurdish (Kurmanji) | 🇸🇪 Swedish |
+| 🇨🇳 Chinese | ☀️ Kurdish (Sorani) | 🇹🇯 Tajik |
+| 🇭🇷 Croatian | 🇰🇬 Kyrgyz | 🇮🇳 Tamil |
+| 🇨🇿 Czech | 🇱🇦 Lao | 🌐 Tatar |
+| 🇩🇰 Danish | 🇱🇻 Latvian | 🇮🇳 Telugu |
+| 🇳🇱 Dutch | 🇱🇹 Lithuanian | 🇹🇭 Thai |
+| 🇬🇧 **English** | 🇲🇰 Macedonian | 🇹🇷 Turkish |
+| 🇪🇪 Estonian | 🇲🇾 Malay | 🇹🇲 Turkmen |
+| 🇫🇮 Finnish | 🇮🇳 Malayalam | 🇺🇦 Ukrainian |
+| 🇫🇷 French | 🇮🇳 Marathi | 🇵🇰 Urdu |
+| 🇬🇪 Georgian | 🇲🇳 Mongolian | 🇺🇿 Uzbek |
+| 🇩🇪 German | 🇳🇴 Norwegian (Bokmål) | 🇻🇳 Vietnamese |
 
-On this busy M1, Tiny Voice transcribed **16 min 5 s** of audio at
-**12.8× real time** with automatic language selection. Choosing Italian
-in advance reached **20.7×**. Both modes made the same number of word errors
-in every pass.
+The [pack catalog](dictation/packs.json) lists all 94 recognition codes,
+including Arabic varieties, Simplified and Traditional Chinese, Japanese
+scripts, and Latin and Cyrillic options for Serbian and Uzbek.
+The app interface follows macOS in English, French, German, Italian,
+Portuguese or Spanish, with English as the fallback.
 
-| Standard pack | Median total time over three warm runs | WER |
-| --- | ---: | ---: |
-| Automatic | 75.18 s | 5.60% |
-| Italian selected | 46.66 s | 5.60% |
+## Performance on Apple Silicon
 
-Earlier development tests of the serial, fixed-language Rust runner reached
-**48.9×** (19.72 s), alongside **51.1×** (18.88 s) for MacParakeet V3.
-Those were separate CLI runs with different timing boundaries. System load
-had a substantial impact. These figures describe the time needed to process
-a folder of recordings.
+| Improvement | Result on Apple M1 |
+| --- | --- |
+| **Automatic language detection** | Correctly identified all 12 synthetic clips across the four included languages in each of six runs. |
+| **Faster final text** | Adaptive timing with captions on cut median release-to-text time by **24%** in replay, from **515 ms to 393 ms**, compared with a fixed delay and captions off. Both configurations made the same number of word errors. |
+| **Local file processing** | With automatic detection, **56.3 s** of synthetic audio took **0.85 s** to process (about **66×** real time). On 44 private recordings under heavier load, the median was **12.8×** real time. |
+| **On-demand models** | The starter model takes **36.9 MB** after extraction. Installing every recognition pack would take **1.56 GB** for models alone. |
 
-See [measurements, limitations and reproduction steps](docs/BENCHMARKS.md)
-for all runs, including slower results and the historical four-file throughput
-experiment. The recordings and transcripts are private.
+The app uses a lightweight decoder for live captions and the TinyASR Rust
+decoder with beam width 8 for the final text. Four CPU workers share the
+work. The decoder reuses buffers and skips candidates below the beam cutoff.
+At key release, Tiny Voice can finish early after silence or keep up to
+200 ms of trailing audio when speech may still be present.
 
-## Under the hood
+The language test measures selection on synthetic speech. The latency
+comparison used eight real-time replays and excludes text insertion.
+[See the test methods, accuracy results and limitations](docs/BENCHMARKS.md).
 
-- **Native macOS** — AppKit, AVFoundation, a configurable global shortcut and a
-  floating level meter. The app captures audio in memory.
-- **Two decoding paths** — a lightweight draft updates the live caption. The
-  final Rust decoder uses beam width 8 with four CPU workers. It reuses scratch
-  buffers and skips candidates below the beam cutoff.
-- **On-device language selection** — Silero detects voice activity and TinyLID
-  chooses a language from the installed packs. The first draft uses the last
-  language or a system preference while the detector listens.
-- **Small models** — TinyASR uses INT4 weights. Install additional packs
-  independently and remove the ones you no longer need.
+## Install and set up
 
-## Install the standard edition
+1. Expand the ZIP or open the DMG. Drag **Tiny Voice** into Applications
+   and launch it from there. Both downloads include the same Developer ID
+   signed and Apple-notarized app. The outer disk image is unsigned.
+2. Allow **Microphone** to record. **Accessibility** enables insertion in
+   other apps. Copying works without it.
+3. Choose a shortcut and try speaking for up to five minutes at a time.
+   If a field rejects insertion or focus changes, use **Copy**.
 
-1. Download the app ZIP above and double-click to expand it, or open the DMG.
-2. Drag **Tiny Voice** to Applications. Eject the disk image if you used one.
-3. Launch Tiny Voice from Applications. Complete setup to choose a shortcut
-   and permissions.
+Already used an earlier build? Tiny Voice remembers completed setup.
+Open **Settings → Show guide** to walk through it again.
 
-The app in both downloads is signed with Developer ID and notarized by Apple.
-The outer disk image is unsigned. The attached `SHA256SUMS` file covers both
-downloads. **Code → Download ZIP** contains the source tree.
+## Language packs and privacy
+
+Installing or removing a pack affects all languages in that pack. Additional downloads are
+about 30–40 MB each. Tiny Voice checks SHA-256 hashes before and after
+decompression and saves each model atomically. An update preserves the
+existing selection, including packs you removed.
+
+The app fetches models from the pinned upstream GitHub revision.
+[Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR) hosts the
+model card and training resources. Installed packs live in
+`~/Library/Application Support/TinyVoce/Models/` for compatibility with
+earlier builds. The compressed starter copy stays inside the signed app.
+
+- The app processes microphone audio in memory. It has no analytics, account
+  system, transcription service or saved audio history. Model requests expose
+  the requested pack and normal network metadata to GitHub.
+- **Auto-copy is on by default.** Clipboard managers and Universal Clipboard
+  may retain or sync the text. Insertion can also temporarily use the clipboard
+  for a paste fallback. Disable both behaviors to keep results in the app.
+- The packaged edition uses [Sparkle](https://sparkle-project.org/) for
+  optional update checks via GitHub. It asks for permission on the second
+  launch. You can change that choice in the app menu. Local builds from
+  `make app` omit Sparkle.
+- The replay tool prints filenames and transcripts. Keep its output private.
+  Please use synthetic examples for bug reports.
 
 ## Build from source
 
@@ -113,57 +154,9 @@ keychain has an Apple Development identity, use `make app` instead. Ad hoc
 signatures can trigger new permission requests after every build.
 Read [Signing and updates](docs/SIGNING.md) before switching identities.
 
-## First run
-
-1. Choose a language or let Tiny Voice identify one of the installed languages.
-2. Allow Microphone for recording. Grant Accessibility if you want to insert
-   text in other apps. Copying works without Accessibility.
-3. Pick an available shortcut. Hold it while speaking for up to five minutes.
-   The live draft may change when the final decoder finishes.
-
-If the focused app or field changes, automatic insertion may be skipped.
-Some editors restrict Accessibility. Use **Copy** when direct insertion fails.
-
-## Languages and downloads
-
-| Component | Availability |
-| --- | --- |
-| App interface | English, French, German, Italian, Portuguese and Spanish, selected by macOS with English fallback |
-| Starter pack | English, Spanish, Italian and Portuguese in one shared model |
-| Full catalog | 38 packs total covering 75 languages according to TinyASR. The 94 catalog codes include writing systems and variants. |
-
-The default build fetches TinyLID, Silero and the compressed starter pack.
-On a fresh installation the app expands the starter pack locally (32.2 MB
-compressed, 36.9 MB installed). To build without any bundled speech recognition
-pack, use `TV_STARTER=0 make app` with your chosen signing mode. This smaller app
-still includes language and voice detection. Download a pack before dictating.
-
-Use the pack manager to add or remove a whole pack. Additional downloads are
-about 30–40 MB each. The app fetches them from the upstream GitHub repository
-at the revision in [packs.json](dictation/packs.json). It verifies sizes and
-SHA-256 hashes before and after decompression, then saves the result atomically.
-[Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR) hosts the model
-card and training resources. You do not need a token or a Hugging Face account.
-
-Installed packs live in `~/Library/Application Support/TinyVoce/Models/` for
-compatibility with earlier builds. Removing a pack deletes its installed copy.
-The compressed starter copy remains inside the signed app. Updates respect an
-existing models directory, even if you have removed every pack.
-
-## Privacy
-
-- The app processes microphone audio in memory. It has no analytics, account
-  system, transcription service or saved audio history. Model requests expose
-  the requested pack and normal network metadata to GitHub.
-- **Auto-copy is on by default.** Clipboard managers and Universal Clipboard
-  may retain or sync the text. Insertion can also temporarily use the clipboard
-  for a paste fallback. Disable both behaviors to keep results in the app.
-- The packaged edition uses [Sparkle](https://sparkle-project.org/) for
-  optional update checks via GitHub. It asks for permission on the second
-  launch. You can change that choice in the app menu. Local builds from
-  `make app` omit Sparkle.
-- The replay tool prints filenames and transcripts. Keep its output private.
-  Please use synthetic examples for bug reports.
+The default build includes the starter pack. Set `TV_STARTER=0` to build a
+smaller app with language and voice detection only. Install a recognition
+pack from Settings before dictating.
 
 ## Development
 
@@ -172,8 +165,10 @@ make check              # Model verification, removal and silence handling
 .build/Check --network  # Optional end-to-end French/German pack download
 make test               # Also check the UI, insertion and synthetic dictation
 make replay             # Build the local latency measurement tool
+python3 scripts/starter_benchmark.py  # Test the four starter languages
 ```
 
+The multilingual benchmark uses the Samantha, Mónica, Luciana and Alice system voices.
 The UI and synthetic dictation tests require a graphical macOS session and
 the English Samantha system voice. The replay app uses a separate bundle ID.
 The insertion tests use simulated fields and an isolated pasteboard.
