@@ -1,0 +1,1061 @@
+#include "Endpoint.h"
+#import "Engine.h"
+#import "Insertion.h"
+#import "Overlay.h"
+#import "Setup.h"
+#import "Strings.h"
+#import <AVFoundation/AVFoundation.h>
+#import <AppKit/AppKit.h>
+#import <Carbon/Carbon.h>
+#include <cmath>
+#include <vector>
+
+@interface HoldButton : NSButton
+@property(copy) void (^press)(BOOL);
+@end
+@implementation HoldButton
+- (void)mouseDown:(NSEvent *)event {
+    if (self.enabled)
+        self.press(YES);
+}
+- (void)mouseUp:(NSEvent *)event {
+    self.press(NO);
+}
+- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+    return YES;
+}
+@end
+
+static NSTextField *label(NSView *view, NSRect r, NSString *text, CGFloat size, NSFontWeight weight) {
+    NSTextField *l = [NSTextField labelWithString:text];
+    l.frame = r;
+    l.textColor = voiceInk(NO);
+    l.font = [NSFont systemFontOfSize:size weight:weight];
+    l.lineBreakMode = NSLineBreakByTruncatingTail;
+    [view addSubview:l];
+    return l;
+}
+
+@interface PackList : NSView
+@end
+@implementation PackList
+- (BOOL)isFlipped {
+    return YES;
+}
+@end
+
+enum State { Loading, Ready, Recording, Tail, Processing, Replaying };
+@interface Controller : NSObject <NSApplicationDelegate, AVCaptureAudioDataOutputSampleBufferDelegate>
+- (void)press:(BOOL)down source:(NSInteger)source;
+@end
+static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *context) {
+    EventHotKeyID idValue = {};
+    if (GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, nullptr, sizeof(idValue),
+                          nullptr, &idValue) ||
+        idValue.signature != 'TbIt' || idValue.id != 1)
+        return eventNotHandledErr;
+    [(__bridge Controller *)context press:GetEventKind(event) == kEventHotKeyPressed source:2];
+    return noErr;
+}
+
+@implementation Controller {
+    NSWindow *_window, *_sheet;
+    NSPanel *_notices;
+    VoiceSurface *_home;
+    VoiceSetup *_setup;
+    NSScrollView *_scroll;
+    NSView *_empty;
+    VoiceArt *_hero;
+    NSTextField *_hint, *_subhint;
+    Packs *_packs;
+    NSScrollView *_packScroll;
+    NSSearchField *_search;
+    NSTextField *_packStatus;
+    NSButton *_manage, *_closeSheet, *_getPacks;
+    BOOL _busy;
+    NSDictionary *_downloading;
+    NSPopUpButton *_languages;
+    NSButton *_copy, *_settings;
+    NSMenuItem *_open, *_prefs;
+    VoiceOverlay *_overlay;
+    Insertion *_insertion;
+    BOOL _accepting;
+    Endpoint _endpoint;
+    NSUInteger _updates;
+    BOOL _padded;
+    HoldButton *_hold;
+    NSTextView *_text;
+    NSTextField *_status, *_latency;
+    NSStatusItem *_icon;
+    VoiceBinding _binding;
+    EventHandlerRef _handler;
+    dispatch_queue_t _work, _control, _capture;
+    BeamEngine *_engine;
+    AVCaptureSession *_session;
+    AVCaptureAudioDataOutput *_output;
+    State _state;
+    NSInteger _source;
+    NSUInteger _take;
+    BOOL _invalid;
+    double _released;
+    NSString *_testOutput;
+}
+- (void)applicationDidFinishLaunching:(NSNotification *)note {
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    [NSUserDefaults.standardUserDefaults
+        registerDefaults:@{@"Live" : @YES, @"Insert" : @YES, @"AutoCopy" : @YES}];
+    _overlay = [VoiceOverlay new];
+    NSMenu *bar = [NSMenu new];
+    NSMenuItem *app = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""];
+    NSMenu *main = [NSMenu new];
+    main.autoenablesItems = NO;
+    [main addItemWithTitle:TV(@"About Tiny Voice")
+                    action:@selector(orderFrontStandardAboutPanel:)
+             keyEquivalent:@""]
+        .target = NSApp;
+    [main addItemWithTitle:TV(@"License and notices") action:@selector(notices:) keyEquivalent:@""].target =
+        self;
+    [main addItem:NSMenuItem.separatorItem];
+    _prefs = [main addItemWithTitle:TV(@"Settings…") action:@selector(settings:) keyEquivalent:@","];
+    _prefs.target = self;
+    _open = [main addItemWithTitle:TV(@"Open WAV…") action:@selector(choose:) keyEquivalent:@"o"];
+    _open.target = self;
+    [main addItem:NSMenuItem.separatorItem];
+    [main addItemWithTitle:TV(@"Hide Tiny Voice") action:@selector(hide:) keyEquivalent:@"h"];
+    [main addItemWithTitle:TV(@"Quit Tiny Voice") action:@selector(terminate:) keyEquivalent:@"q"];
+    app.submenu = main;
+    NSMenuItem *edit = [bar addItemWithTitle:TV(@"Edit") action:nil keyEquivalent:@""];
+    NSMenu *actions = [[NSMenu alloc] initWithTitle:TV(@"Edit")];
+    [actions addItemWithTitle:TV(@"Copy") action:@selector(copy:) keyEquivalent:@"c"];
+    [actions addItemWithTitle:TV(@"Paste") action:@selector(paste:) keyEquivalent:@"v"];
+    [actions addItemWithTitle:TV(@"Select All") action:@selector(selectAll:) keyEquivalent:@"a"];
+    edit.submenu = actions;
+    NSApp.mainMenu = bar;
+    _window = [[NSWindow alloc]
+        initWithContentRect:NSMakeRect(0, 0, 556, 424)
+                  styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                            NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskFullSizeContentView
+                    backing:NSBackingStoreBuffered
+                      defer:NO];
+    _window.titlebarAppearsTransparent = YES;
+    _window.titleVisibility = NSWindowTitleHidden;
+    _window.restorable = NO;
+    _window.title = @"Tiny Voice";
+    _window.releasedWhenClosed = NO;
+    [_window center];
+    _home = [[VoiceSurface alloc] initWithFrame:_window.contentView.bounds];
+    _window.contentView = _home;
+    NSView *v = _home;
+    VoiceArt *mark = [[VoiceArt alloc] initWithFrame:NSMakeRect(26, 350, 34, 34)];
+    [v addSubview:mark];
+    label(v, NSMakeRect(68, 352, 146, 28), @"Tiny Voice", 21, NSFontWeightBold);
+    _languages = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(228, 349, 204, 36) pullsDown:NO];
+    [_languages setAccessibilityLabel:TV(@"Dictation language")];
+    _languages.target = self;
+    _languages.action = @selector(languageChanged:);
+    [v addSubview:_languages];
+    _manage = [self iconButton:@"shippingbox"
+                          name:TV(@"Manage language packs")
+                        action:@selector(packSheet:)
+                            at:NSMakePoint(444, 349)
+                            in:v];
+    _settings = [self iconButton:@"gearshape"
+                            name:TV(@"Settings")
+                          action:@selector(settings:)
+                              at:NSMakePoint(490, 349)
+                              in:v];
+    VoiceSurface *card = [[VoiceSurface alloc] initWithFrame:NSMakeRect(24, 98, 508, 230)];
+    card.card = YES;
+    [v addSubview:card];
+    _empty = [[NSView alloc] initWithFrame:NSMakeRect(4, 45, 500, 180)];
+    [card addSubview:_empty];
+    _hero = [[VoiceArt alloc] initWithFrame:NSMakeRect(16, 64, 468, 84)];
+    _hero.waves = YES;
+    [_empty addSubview:_hero];
+    _hint = label(_empty, NSMakeRect(12, 30, 476, 25), @"", 17, NSFontWeightSemibold);
+    _hint.alignment = NSTextAlignmentCenter;
+    _subhint = label(_empty, NSMakeRect(12, 8, 476, 21), @"", 13, NSFontWeightRegular);
+    _subhint.alignment = NSTextAlignmentCenter;
+    _subhint.textColor = voiceInk(YES);
+    _scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(12, 48, 484, 168)];
+    _scroll.drawsBackground = NO;
+    _scroll.hasVerticalScroller = YES;
+    _scroll.autohidesScrollers = YES;
+    _text = [[NSTextView alloc] initWithFrame:_scroll.contentView.bounds];
+    _text.editable = NO;
+    _text.selectable = YES;
+    _text.drawsBackground = NO;
+    _text.font = [NSFont systemFontOfSize:15];
+    _text.textColor = voiceInk(NO);
+    _text.textContainerInset = NSMakeSize(6, 5);
+    _text.textContainer.widthTracksTextView = YES;
+    _text.verticallyResizable = YES;
+    _text.autoresizingMask = NSViewWidthSizable;
+    [_text setAccessibilityLabel:TV(@"Transcript")];
+    _scroll.documentView = _text;
+    [card addSubview:_scroll];
+    _status = label(card, NSMakeRect(20, 16, 352, 20), TV(@"Loading…"), 12, NSFontWeightMedium);
+    _status.textColor = voiceInk(YES);
+    _latency = label(card, NSMakeRect(374, 16, 72, 20), @"", 12, NSFontWeightRegular);
+    _latency.font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightRegular];
+    _latency.alignment = NSTextAlignmentRight;
+    _latency.textColor = voiceInk(YES);
+    _latency.toolTip = TV(@"Time from release to final text");
+    _copy = [self iconButton:@"doc.on.doc"
+                        name:TV(@"Copy transcript")
+                      action:@selector(copyText:)
+                          at:NSMakePoint(458, 9)
+                          in:card];
+    _copy.enabled = NO;
+    _hold = [[HoldButton alloc] initWithFrame:NSMakeRect(21, 24, 514, 54)];
+    _hold.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
+    _hold.image = voiceSymbol(@"mic.fill", 15);
+    _hold.imagePosition = NSImageLeading;
+    _hold.bezelStyle = NSBezelStylePush;
+    _hold.controlSize = NSControlSizeLarge;
+    _hold.bezelColor = [NSColor colorWithSRGBRed:.07 green:.34 blue:.8 alpha:1];
+    __weak Controller *weak = self;
+    _hold.press = ^(BOOL down) {
+      [weak press:down source:1];
+    };
+    _hold.target = self;
+    _hold.action = @selector(toggleRecording:);
+    _hold.accessibilityHelp = TV(@"With the keyboard, activate once to start and again to stop.");
+    [v addSubview:_hold];
+    _getPacks = [NSButton buttonWithTitle:TV(@"Download a language…")
+                                   target:self
+                                   action:@selector(packSheet:)];
+    _getPacks.controlSize = NSControlSizeLarge;
+    _getPacks.frame = _hold.frame;
+    _getPacks.bezelColor = _hold.bezelColor;
+    [v addSubview:_getPacks];
+    _icon = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
+    _icon.button.image = [NSImage imageWithSystemSymbolName:@"waveform"
+                                   accessibilityDescription:@"Tiny Voice"];
+    _icon.button.target = self;
+    _icon.button.action = @selector(show:);
+    _icon.button.toolTip = TV(@"Show Tiny Voice");
+    _hold.accessibilityLabel = TV(@"Hold to dictate");
+    _hold.toolTip = TV(@"Hold to dictate");
+#if TV_REPLAY_TEST
+    _testOutput = [NSUserDefaults.standardUserDefaults stringForKey:@"TestOutput"];
+#endif
+    if (!_testOutput) {
+        EventTypeSpec keys[] = {{kEventClassKeyboard, kEventHotKeyPressed},
+                                {kEventClassKeyboard, kEventHotKeyReleased}};
+        if (!InstallApplicationEventHandler(shortcut, 2, keys, (__bridge void *)self, &_handler))
+            _binding.bind(VoiceShortcut::read(NSUserDefaults.standardUserDefaults));
+    }
+    _hero.keycaps = _binding.value().keys();
+    _hold.title = [self buttonTitle];
+    _hold.accessibilityLabel = _hold.title;
+    [self controls:NO];
+    if (!_testOutput) {
+        if (![NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"])
+            [self configure:YES];
+        [self show:nil];
+    }
+    auto attr = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0);
+    _work = dispatch_queue_create("local.tinyvoce.recognizer", attr);
+    _control = dispatch_queue_create("local.tinyvoce.session", attr);
+    _capture = dispatch_queue_create("local.tinyvoce.capture", attr);
+    NSString *resources = NSBundle.mainBundle.resourcePath;
+    NSString *folder = _testOutput ? [NSUserDefaults.standardUserDefaults stringForKey:@"TestPacks"] : nil;
+    _packs = [[Packs alloc] initWithManifest:[resources stringByAppendingPathComponent:@"packs.json"]
+                                   directory:folder];
+    dispatch_async(_work, ^{
+      NSString *seedError = self->_testOutput ? nil : [self->_packs seedFromDirectory:resources];
+      BeamEngine *e = [[BeamEngine alloc] initWithDirectory:resources packs:self->_packs];
+      dispatch_async(dispatch_get_main_queue(), ^{
+        self->_engine = e;
+        if (e.failure) {
+            self->_status.stringValue = e.failure;
+            [self updateHome];
+            return;
+        }
+        [self refreshLanguages];
+        if (seedError) {
+            self->_status.stringValue = seedError;
+            [self updateHome];
+        }
+      });
+    });
+}
+- (void)notices:(id)sender {
+    if (_notices) {
+        [_notices makeKeyAndOrderFront:nil];
+        return;
+    }
+    NSString *dir = NSBundle.mainBundle.resourcePath;
+    NSMutableString *content = [NSMutableString string];
+    for (NSString *file in
+         @[ @"THIRD_PARTY.md", @"Silero-LICENSE.txt", @"Whisper-LICENSE.txt", @"LICENSE" ]) {
+        NSString *text = [NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:file]
+                                                   encoding:NSUTF8StringEncoding
+                                                      error:nil];
+        if (text)
+            [content appendFormat:@"%@\n\n", text];
+    }
+    NSPanel *panel = [[NSPanel alloc]
+        initWithContentRect:NSMakeRect(0, 0, 600, 460)
+                  styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable
+                    backing:NSBackingStoreBuffered
+                      defer:NO];
+    _notices = panel;
+    panel.releasedWhenClosed = NO;
+    panel.title = TV(@"License and notices");
+    NSScrollView *scroll = [NSTextView scrollableTextView];
+    NSTextView *text = (NSTextView *)scroll.documentView;
+    text.editable = NO;
+    text.font = [NSFont systemFontOfSize:14];
+    text.textContainerInset = NSMakeSize(16, 16);
+    text.string = content;
+    panel.contentView = scroll;
+    [panel center];
+    [panel makeKeyAndOrderFront:nil];
+}
+- (void)refreshLanguages {
+    NSString *preferred =
+        _testOutput ? @"auto" : [NSUserDefaults.standardUserDefaults stringForKey:@"Language"];
+    [_languages removeAllItems];
+    if (!_engine.languages.count) {
+        _state = Loading;
+        [self controls:NO];
+        _manage.enabled = YES;
+        _status.stringValue = TV(@"Download a language pack");
+        [self updateHome];
+        return;
+    }
+    NSMutableArray *codes = [NSMutableArray arrayWithObject:@"auto"];
+    [codes addObjectsFromArray:[_engine.languages
+                                   sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+                                     return
+                                         [languageTitle(a) localizedCaseInsensitiveCompare:languageTitle(b)];
+                                   }]];
+    for (NSString *code in codes) {
+        [_languages addItemWithTitle:languageTitle(code)];
+        _languages.lastItem.representedObject = code;
+    }
+    if (preferred && [codes containsObject:preferred])
+        [_languages selectItemAtIndex:[codes indexOfObject:preferred]];
+    else
+        [_languages selectItemAtIndex:0];
+    [self languageChanged:nil];
+}
+- (void)languageChanged:(id)sender {
+    NSString *lang = _languages.selectedItem.representedObject;
+    if (sender && !_testOutput)
+        [NSUserDefaults.standardUserDefaults setObject:lang forKey:@"Language"];
+    _state = Loading;
+    [self controls:NO];
+    _status.stringValue = TV(@"Loading…");
+    [self updateHome];
+    dispatch_async(_work, ^{
+      BOOL ok = [self->_engine prepare:lang];
+      dispatch_async(dispatch_get_main_queue(), ^{
+        if (!ok) {
+            self->_status.stringValue = self->_engine.failure ?: TV(@"Model unavailable");
+            self->_manage.enabled = self->_languages.enabled = YES;
+            self->_settings.enabled = self->_prefs.enabled = !self->_setup;
+            [self updateHome];
+            return;
+        }
+        [self ready:@""];
+        NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
+        if (self->_testOutput && sample)
+            [self replay:[NSURL fileURLWithPath:sample]];
+      });
+    });
+}
+- (NSButton *)iconButton:(NSString *)icon
+                    name:(NSString *)name
+                  action:(SEL)action
+                      at:(NSPoint)pt
+                      in:(NSView *)view {
+    NSButton *btn = [NSButton buttonWithImage:voiceSymbol(icon, 16) target:self action:action];
+    btn.frame = NSMakeRect(pt.x, pt.y, 38, 36);
+    btn.toolTip = name;
+    btn.accessibilityLabel = name;
+    btn.bordered = NO;
+    btn.contentTintColor = voiceInk(NO);
+    [view addSubview:btn];
+    return btn;
+}
+- (void)toggleRecording:(id)sender {
+    [self press:_state != Recording source:3];
+}
+- (void)updateHome {
+    BOOL blank = !_text.string.length;
+    _scroll.hidden = blank;
+    _empty.hidden = !blank;
+    _copy.hidden = blank;
+    _getPacks.hidden = _languages.numberOfItems > 0 || !_manage.enabled;
+    _hold.hidden = !_getPacks.hidden;
+    _status.toolTip = _status.stringValue;
+    BOOL keys = _binding.active() && _state == Ready;
+    if (_hero.keys != keys) {
+        _hero.keys = keys;
+        _hero.needsDisplay = YES;
+    }
+    _hint.accessibilityLabel = nil;
+    if (_state == Loading && !_manage.enabled) {
+        _hint.stringValue = TV(@"Loading…");
+        _subhint.stringValue = @"";
+    } else if (_state == Recording || _state == Replaying || _state == Tail) {
+        _hint.stringValue = _state == Recording ? TV(@"Listening…") : TV(@"Transcribing…");
+        _subhint.stringValue = _state == Recording
+                                   ? (_source == 3 ? TV(@"Press again to stop.") : TV(@"Release to finish."))
+                                   : @"";
+    } else if (!_languages.numberOfItems) {
+        _hint.stringValue = TV(@"Choose a language");
+        _subhint.stringValue = TV(@"Download a pack to start dictating.");
+    } else {
+        _hint.stringValue =
+            _binding.active() ? TV(@"Hold the keys to dictate") : TV(@"Hold the microphone button");
+        _subhint.stringValue =
+            _binding.active() ? TV(@"Release to insert the text.") : TV(@"Release to finish.");
+        if (_binding.active() &&
+            (![NSUserDefaults.standardUserDefaults boolForKey:@"Insert"] || ![Insertion trusted]))
+            _subhint.stringValue = TV(@"Release the keys to finish.");
+        _hint.accessibilityLabel = _binding.active() ? [NSString stringWithFormat:TV(@"Hold %@ to dictate."),
+                                                                                  _binding.value().title()]
+                                                     : _hint.stringValue;
+    }
+    [_setup updateLanguages:_languages canManage:_manage.enabled status:_status.stringValue];
+}
+- (void)controls:(BOOL)on {
+    _hold.enabled = _languages.enabled = _manage.enabled = on;
+    _open.enabled = on && !_setup;
+    _settings.enabled = _prefs.enabled = !_setup && !_sheet && (on || !_languages.numberOfItems);
+    [self updateHome];
+}
+- (NSString *)buttonTitle {
+    return TV(@"Hold to dictate");
+}
+- (void)settings:(id)sender {
+    if (!_sheet && !_setup && _settings.enabled)
+        [self configure:NO];
+}
+- (void)configure:(BOOL)guide {
+    __weak Controller *weak = self;
+    _setup = [[VoiceSetup alloc] initWithFrame:_home.bounds guide:guide];
+    _setup.shortcut = _binding.value();
+    _setup.shortcutActive = _binding.active();
+    _setup.applyShortcut = ^BOOL(VoiceShortcut candidate) {
+      Controller *owner = weak;
+      if (!owner || !owner->_handler || !owner->_binding.bind(candidate))
+          return NO;
+      candidate.save(NSUserDefaults.standardUserDefaults);
+      owner->_hero.keycaps = candidate.keys();
+      owner->_hero.needsDisplay = YES;
+      if ([owner->_status.stringValue isEqual:TV(@"Shortcut unavailable")])
+          owner->_status.stringValue = @"";
+      return YES;
+    };
+    _setup.manage = ^{
+      [weak packSheet:nil];
+    };
+    _setup.language = ^(NSInteger idx) {
+      Controller *owner = weak;
+      if (!owner || !owner->_languages.enabled || idx < 0 || idx >= owner->_languages.numberOfItems)
+          return;
+      [owner->_languages selectItemAtIndex:idx];
+      [owner languageChanged:owner->_languages];
+    };
+    _setup.complete = ^{
+      [weak finishSetup];
+    };
+    _open.enabled = _prefs.enabled = NO;
+    _window.contentView = _setup;
+    [self updateHome];
+    [_setup focus];
+}
+- (void)finishSetup {
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"SetupComplete"];
+    [_setup cancelRecording];
+    _setup = nil;
+    _window.contentView = _home;
+    _settings.enabled = _prefs.enabled = _manage.enabled || _state == Ready;
+    _open.enabled = _state == Ready;
+    [self updateHome];
+    [_window recalculateKeyViewLoop];
+    [_window makeFirstResponder:_hold.enabled ? _hold : _manage];
+}
+- (void)applicationDidBecomeActive:(NSNotification *)note {
+    [_setup refreshAccess];
+    _hero.keycaps = _binding.value().keys();
+    _hero.needsDisplay = YES;
+    if (_state == Ready && !_setup)
+        [self updateHome];
+}
+- (void)packSheet:(id)sender {
+    if (_sheet || !_manage.enabled)
+        return;
+    _state = Loading;
+    [self controls:NO];
+    _sheet = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 550, 480)
+                                         styleMask:NSWindowStyleMaskTitled
+                                           backing:NSBackingStoreBuffered
+                                             defer:NO];
+    _prefs.enabled = NO;
+    _sheet.releasedWhenClosed = NO;
+    _sheet.title = TV(@"Language packs");
+    _sheet.contentView = [[VoiceSurface alloc] initWithFrame:_sheet.contentView.bounds];
+    NSView *v = _sheet.contentView;
+    label(v, NSMakeRect(20, 432, 510, 26), TV(@"Language packs on this Mac"), 20, NSFontWeightSemibold);
+    label(v, NSMakeRect(20, 405, 510, 21), TV(@"Download only the languages you use from GitHub."), 13,
+          NSFontWeightRegular);
+    _search = [[NSSearchField alloc] initWithFrame:NSMakeRect(18, 362, 514, 31)];
+    _search.placeholderString = TV(@"Search by language or code");
+    _search.accessibilityLabel = TV(@"Search by language or code");
+    _search.target = self;
+    _search.action = @selector(packRows:);
+    _search.sendsSearchStringImmediately = YES;
+    [v addSubview:_search];
+    _packScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(18, 67, 514, 282)];
+    _packScroll.backgroundColor = NSColor.textBackgroundColor;
+    _packScroll.hasVerticalScroller = YES;
+    _packScroll.wantsLayer = YES;
+    _packScroll.layer.cornerRadius = 14;
+    _packScroll.layer.masksToBounds = YES;
+    [v addSubview:_packScroll];
+    _packStatus = label(v, NSMakeRect(20, 21, 390, 24), @"", 13, NSFontWeightRegular);
+    _closeSheet = [NSButton buttonWithTitle:TV(@"Done") target:self action:@selector(closePacks:)];
+    _closeSheet.frame = NSMakeRect(424, 15, 108, 36);
+    _closeSheet.keyEquivalent = @"\r";
+    _closeSheet.controlSize = NSControlSizeLarge;
+    _closeSheet.bezelColor = _hold.bezelColor;
+    [v addSubview:_closeSheet];
+    [self packRows:nil];
+    [_window beginSheet:_sheet completionHandler:nil];
+    [_sheet makeFirstResponder:_search];
+}
+- (void)packRows:(id)sender {
+    CGFloat width = _packScroll.contentSize.width;
+    PackList *list = [[PackList alloc] initWithFrame:NSMakeRect(0, 0, width, 282)];
+    CGFloat y = 0;
+    NSUInteger installed = 0;
+    double used = 0;
+    NSMutableSet *localPacks = [NSMutableSet set];
+    for (NSDictionary *pack in _packs.all)
+        if ([_packs installed:pack])
+            [localPacks addObject:pack];
+    NSArray *ordered =
+        [_packs.all sortedArrayWithOptions:NSSortStable
+                           usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+                             auto rank = ^(NSDictionary *pack) {
+                               return [localPacks containsObject:pack]         ? 0
+                                      : [pack[@"name"] isEqual:@"en-es-it-pt"] ? 1
+                                                                               : 2;
+                             };
+                             return [@(rank(a)) compare:@(rank(b))];
+                           }];
+    NSInteger group = -1;
+    for (NSDictionary *p in ordered) {
+        BOOL local = [localPacks containsObject:p];
+        if (local) {
+            installed++;
+            used += [p[@"bytes"] doubleValue];
+        }
+        NSMutableOrderedSet *labels = [NSMutableOrderedSet orderedSet];
+        for (NSString *code in p[@"languages"]) {
+            NSString *base =
+                [code componentsSeparatedByCharactersInSet:[NSCharacterSet
+                                                               characterSetWithCharactersInString:@"-_"]]
+                    .firstObject;
+            [labels addObject:languageTitle(base)];
+        }
+        NSString *name = [labels.array componentsJoinedByString:@", "];
+        NSString *search = [NSString stringWithFormat:@"%@ %@", name, p[@"name"]];
+        if (_search.stringValue.length && ![search localizedStandardContainsString:_search.stringValue])
+            continue;
+        if (group != local) {
+            group = local;
+            if (y)
+                y += 8;
+            label(list, NSMakeRect(14, y + 8, width - 28, 19),
+                  local ? TV(@"Installed packs") : TV(@"Available to download"), 13, NSFontWeightSemibold)
+                .textColor = voiceInk(YES);
+            y += 32;
+        }
+        BOOL downloading = _downloading == p;
+        NSImageView *icon = [NSImageView imageViewWithImage:voiceSymbol(local ? @"checkmark.circle.fill"
+                                                                        : downloading ? @"clock"
+                                                                                      : @"arrow.down.circle",
+                                                                        18)];
+        icon.frame = NSMakeRect(12, y + 15, 24, 24);
+        icon.contentTintColor = local ? NSColor.systemGreenColor : voiceInk(YES);
+        [icon setAccessibilityElement:NO];
+        [list addSubview:icon];
+        NSTextField *title =
+            label(list, NSMakeRect(44, y + 7, width - 188, 21), name, 14, NSFontWeightMedium);
+        title.toolTip = name;
+        NSString *state = local ? TV(@"Installed") : downloading ? TV(@"Downloading…") : TV(@"Available");
+        NSString *subtitle = [NSString
+            localizedStringWithFormat:@"%@  ·  %.1f MiB  ·  %@", state,
+                                      [p[local ? @"bytes" : @"download"] doubleValue] / 1048576., p[@"name"]];
+        label(list, NSMakeRect(44, y + 29, width - 188, 18), subtitle, 12, NSFontWeightRegular).textColor =
+            voiceInk(YES);
+        NSButton *btn = [NSButton buttonWithTitle:local         ? TV(@"Remove")
+                                                  : downloading ? TV(@"Please wait…")
+                                                                : TV(@"Download")
+                                           target:self
+                                           action:@selector(togglePack:)];
+        btn.controlSize = NSControlSizeLarge;
+        btn.tag = [_packs.all indexOfObjectIdenticalTo:p];
+        btn.frame = NSMakeRect(width - 140, y + 10, 130, 34);
+        btn.toolTip = name;
+        btn.accessibilityLabel = [NSString stringWithFormat:@"%@ · %@ · %@", btn.title, name, state];
+        btn.enabled = !_busy;
+        [list addSubview:btn];
+        y += 56;
+    }
+    if (!y)
+        label(list, NSMakeRect(12, 15, 420, 22), TV(@"No matching languages"), 14, NSFontWeightRegular);
+    [list setFrameSize:NSMakeSize(width, MAX(282, y))];
+    CGFloat offset = sender ? 0 : _packScroll.contentView.bounds.origin.y;
+    _packScroll.documentView = list;
+    [_packScroll.contentView scrollToPoint:NSMakePoint(0, offset)];
+    [_packScroll reflectScrolledClipView:_packScroll.contentView];
+    if (!_busy)
+        _packStatus.stringValue =
+            [NSString localizedStringWithFormat:TV(@"%lu of %lu packs  ·  %.1f MiB on this Mac"), installed,
+                                                _packs.all.count, used / 1048576.];
+}
+- (void)togglePack:(NSButton *)sender {
+    if (_busy)
+        return;
+    NSDictionary *p = _packs.all[sender.tag];
+    if ([_packs installed:p]) {
+        NSAlert *confirm = [NSAlert new];
+        confirm.messageText = TV(@"Remove this pack from your Mac?");
+        confirm.informativeText =
+            [NSString stringWithFormat:TV(@"%@. You can download these languages again."), sender.toolTip];
+        [confirm addButtonWithTitle:TV(@"Cancel")];
+        [confirm addButtonWithTitle:TV(@"Remove pack")].hasDestructiveAction = YES;
+        [confirm beginSheetModalForWindow:_sheet
+                        completionHandler:^(NSModalResponse result) {
+                          if (result != NSAlertSecondButtonReturn)
+                              return;
+                          if ([self->_packs remove:p])
+                              [self packRows:nil];
+                          else
+                              self->_packStatus.stringValue = TV(@"Could not remove the pack. Try again.");
+                        }];
+        return;
+    }
+    _downloading = p;
+    _busy = YES;
+    [self packRows:nil];
+    _closeSheet.enabled = NO;
+    _search.enabled = NO;
+    _packStatus.stringValue = [NSString stringWithFormat:TV(@"Downloading %@…"), p[@"name"]];
+    [_packs download:p
+          completion:^(NSString *error) {
+            self->_downloading = nil;
+            self->_busy = NO;
+            self->_closeSheet.enabled = YES;
+            self->_search.enabled = YES;
+            [self packRows:error ? nil : self];
+            if (error)
+                self->_packStatus.stringValue = error;
+          }];
+}
+- (void)closePacks:(id)sender {
+    if (_busy)
+        return;
+    [_window endSheet:_sheet];
+    _sheet = nil;
+    _packScroll = nil;
+    _closeSheet = nil;
+    _packStatus = nil;
+    _search = nil;
+    [_setup focus];
+    dispatch_async(_work, ^{
+      [self->_engine reload];
+      dispatch_async(dispatch_get_main_queue(), ^{
+        [self refreshLanguages];
+      });
+    });
+}
+- (void)show:(id)sender {
+    [NSApp activate];
+    [_window makeKeyAndOrderFront:nil];
+}
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)flag {
+    [self show:nil];
+    return YES;
+}
+- (void)ready:(NSString *)status {
+    _state = Ready;
+    _source = 0;
+    [self controls:YES];
+    _hold.title = [self buttonTitle];
+    _hold.accessibilityLabel = _hold.title;
+    _status.stringValue =
+        !status.length && !_binding.active() && !_testOutput ? TV(@"Shortcut unavailable") : status;
+    _icon.button.title = @"";
+    [self updateHome];
+}
+- (void)copyText:(id)sender {
+    if (!_text.string.length || !_copy.enabled)
+        return;
+    _status.stringValue =
+        [Insertion copyTranscript:_text.string] ? TV(@"Copied") : TV(@"Copy failed. Try again.");
+    _status.toolTip = _status.stringValue;
+}
+- (void)setupPreview {
+    NSUInteger token = _take;
+    _updates = 0;
+    _padded = NO;
+    _latency.stringValue = @"";
+    _copy.enabled = NO;
+    _text.string = @"";
+    [self updateHome];
+    _engine.preview = nil;
+    if (![NSUserDefaults.standardUserDefaults boolForKey:@"Live"] && !_testOutput)
+        return;
+    __weak Controller *weak = self;
+    _engine.preview = ^(NSString *draft) {
+      dispatch_async(dispatch_get_main_queue(), ^{
+        Controller *owner = weak;
+        if (!owner || token != owner->_take || (owner->_state != Recording && owner->_state != Replaying))
+            return;
+        ++owner->_updates;
+        owner->_text.string = draft;
+        [owner updateHome];
+        [owner->_text scrollRangeToVisible:NSMakeRange(draft.length, 0)];
+        if (owner->_source == 2 || owner->_testOutput)
+            [owner->_overlay caption:draft];
+      });
+    };
+}
+- (void)press:(BOOL)down source:(NSInteger)source {
+    if (down && source == 1 && _source == 3 && _state == Recording) {
+        [self releasePress];
+        return;
+    }
+    if (!down) {
+        if (_state == Recording && _source == source)
+            [self releasePress];
+        return;
+    }
+    if (_setup && source == 2)
+        [_setup cancelRecording];
+    if (_setup && !_window.visible)
+        [self show:nil];
+    if (_state != Ready || _setup || _sheet)
+        return;
+    auto auth = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
+    if (auth != AVAuthorizationStatusAuthorized) {
+        [self show:nil];
+        if (auth == AVAuthorizationStatusNotDetermined) {
+            _state = Loading;
+            [self controls:NO];
+            _status.stringValue = TV(@"Allow microphone access to dictate");
+            [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio
+                                     completionHandler:^(BOOL ok) {
+                                       dispatch_async(dispatch_get_main_queue(), ^{
+                                         [self ready:ok ? TV(@"Microphone allowed. Press again to dictate.")
+                                                        : TV(@"Microphone off. Check Privacy & Security.")];
+                                       });
+                                     }];
+        } else
+            _status.stringValue = TV(@"Allow Tiny Voice in Privacy & Security → Microphone");
+        return;
+    }
+    _source = source;
+    _state = Recording;
+    ++_take;
+    NSUInteger token = _take;
+    [self setupPreview];
+    _settings.enabled = _prefs.enabled = _open.enabled = _languages.enabled = _manage.enabled = NO;
+    if (source == 2) {
+        [_overlay show];
+    }
+    _status.stringValue = TV(@"Starting…");
+    _hold.title = source == 3 ? TV(@"Stop dictation") : TV(@"Release");
+    _hold.accessibilityLabel = _hold.title;
+    _icon.button.title = @" REC";
+    NSString *language = _languages.selectedItem.representedObject;
+    dispatch_async(_work, ^{
+      self->_invalid = ![self->_engine begin:language];
+    });
+    dispatch_async(_control, ^{
+      if (!self->_session) {
+          AVCaptureSession *session = [AVCaptureSession new];
+          AVCaptureDevice *dev = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeAudio];
+          AVCaptureDeviceInput *input =
+              dev ? [AVCaptureDeviceInput deviceInputWithDevice:dev error:nil] : nil;
+          AVCaptureAudioDataOutput *output = [AVCaptureAudioDataOutput new];
+          if (input && [session canAddInput:input]) {
+              [session addInput:input];
+              if ([session canAddOutput:output]) {
+                  [session addOutput:output];
+                  output.audioSettings = @{
+                      AVFormatIDKey : @(kAudioFormatLinearPCM),
+                      AVSampleRateKey : @16000,
+                      AVNumberOfChannelsKey : @1,
+                      AVLinearPCMBitDepthKey : @32,
+                      AVLinearPCMIsFloatKey : @YES,
+                      AVLinearPCMIsBigEndianKey : @NO,
+                      AVLinearPCMIsNonInterleaved : @NO
+                  };
+                  self->_session = session;
+                  self->_output = output;
+              }
+          }
+      }
+      dispatch_sync(self->_capture, ^{
+        self->_endpoint = Endpoint{};
+        self->_accepting = YES;
+      });
+      [self->_output setSampleBufferDelegate:self queue:self->_capture];
+      [self->_session startRunning];
+      BOOL ok = self->_session.isRunning;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        if (token != self->_take || self->_state != Recording)
+            return;
+        if (ok)
+            self->_status.stringValue = TV(@"Listening…");
+        else
+            [self releasePress];
+      });
+    });
+    // Start capture before waiting on a potentially busy external AX app.
+    if (source == 2 && [NSUserDefaults.standardUserDefaults boolForKey:@"Insert"] && [Insertion trusted])
+        _insertion = [Insertion capture];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+      if (token == self->_take && self->_state == Recording)
+          [self releasePress];
+    });
+}
+- (void)captureOutput:(AVCaptureOutput *)output
+    didOutputSampleBuffer:(CMSampleBufferRef)sample
+           fromConnection:(AVCaptureConnection *)connection {
+    if (!_accepting)
+        return;
+    auto fmt = CMAudioFormatDescriptionGetStreamBasicDescription(CMSampleBufferGetFormatDescription(sample));
+    CMBlockBufferRef block = CMSampleBufferGetDataBuffer(sample);
+    size_t n = block ? CMBlockBufferGetDataLength(block) : 0;
+    if (!fmt || fmt->mFormatID != kAudioFormatLinearPCM || !(fmt->mFormatFlags & kAudioFormatFlagIsFloat) ||
+        fmt->mSampleRate != 16000 || fmt->mChannelsPerFrame != 1 || fmt->mBitsPerChannel != 32 ||
+        n != CMSampleBufferGetNumSamples(sample) * sizeof(float)) {
+        dispatch_async(_work, ^{
+          self->_invalid = YES;
+        });
+        return;
+    }
+    if (!n)
+        return;
+    NSMutableData *data = [NSMutableData dataWithLength:n];
+    if (CMBlockBufferCopyDataBytes(block, 0, n, data.mutableBytes) != noErr) {
+        dispatch_async(_work, ^{
+          self->_invalid = YES;
+        });
+        return;
+    }
+    const float *pcm = (const float *)data.bytes;
+    _endpoint.push(pcm, n / sizeof(float));
+    double energy = 0;
+    for (size_t i = 0; i < n / sizeof(float); i++)
+        energy += pcm[i] * pcm[i];
+    float amplitude = sqrt(energy / (n / sizeof(float)));
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (self->_source == 2 && self->_state == Recording)
+          [self->_overlay level:amplitude];
+    });
+    dispatch_async(_work, ^{
+      @autoreleasepool {
+          if (!self->_invalid)
+              [self->_engine feed:(const float *)data.bytes count:n / sizeof(float)];
+      }
+    });
+}
+- (void)releasePress {
+    _released = clockSeconds();
+    _state = Tail;
+    _hold.enabled = NO;
+    _status.stringValue = TV(@"Transcribing…");
+    [self updateHome];
+    _hold.title = TV(@"Transcribing…");
+    _hold.accessibilityLabel = _hold.title;
+    if (_source == 2)
+        [_overlay processing];
+    dispatch_async(_work, ^{
+      [self->_engine stopPreview];
+    });
+    dispatch_async(_capture, ^{
+      BOOL early = self->_accepting && self->_endpoint.quiet();
+      if (early)
+          self->_accepting = NO;
+      double wait = early ? 0 : fmax(0, self->_released + audioTail - clockSeconds());
+      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), self->_control, ^{
+        if (!early)
+            [self->_session stopRunning];
+        [self->_output setSampleBufferDelegate:nil queue:NULL];
+        dispatch_async(self->_capture, ^{
+          self->_accepting = NO;
+          if (early)
+              dispatch_async(self->_work, ^{
+                [self->_engine padTail];
+              });
+          [self finishAt:clockSeconds() replay:NO];
+        });
+        if (early)
+            [self->_session stopRunning];
+      });
+    });
+}
+- (void)finishAt:(double)end replay:(BOOL)replay {
+    dispatch_async(_work, ^{
+      NSString *text = [self->_engine finish];
+      BOOL bad = self->_invalid || self->_engine.failure || !self->_engine.samples;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        self->_text.string = bad ? @"" : text;
+        self->_copy.enabled = !bad && text.length;
+        double done = clockSeconds();
+        double elapsed = 1000 * (done - self->_released);
+        self->_latency.stringValue = [NSString stringWithFormat:@"%.0f ms", elapsed];
+        NSString *error = bad           ? (self->_engine.failure ?: TV(@"Audio unavailable"))
+                          : text.length ? nil
+                                        : TV(@"No speech detected");
+        if (!replay && !error) {
+            BOOL autoCopy = [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"];
+            NSNumber *revision = autoCopy ? [Insertion copyTranscript:text] : nil;
+            if (self->_source == 2 && self->_insertion)
+                error = [self->_insertion insert:text copiedRevision:revision];
+            if (autoCopy && !revision)
+                error = TV(@"Copy failed. Try again.");
+            else if (autoCopy && error)
+                error = [error stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
+        }
+        self->_insertion = nil;
+        if (self->_source == 2 || self->_testOutput)
+            [self->_overlay end:error];
+        NSString *lang = languageTitle(self->_engine.selected ?: @"auto");
+        if (!replay && [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"])
+            lang = [lang stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
+        [self ready:error ?: (replay ? [@"WAV · " stringByAppendingString:lang] : lang)];
+        if (self->_testOutput) {
+            NSDictionary *summary = @{
+                @"ok" : @(!bad && text.length > 0),
+                @"key_ms" : @(elapsed),
+                @"after_ms" : @((done - end) * 1000),
+                @"language" : self->_engine.selected ?: @"",
+                @"languages" : self->_engine.languages,
+                @"partials" : @(self->_updates),
+                @"early" : @(self->_padded)
+            };
+            [[NSJSONSerialization dataWithJSONObject:summary options:0
+                                               error:nil] writeToFile:self->_testOutput atomically:YES];
+            [NSApp terminate:nil];
+        }
+      });
+    });
+}
+- (void)choose:(id)sender {
+    NSOpenPanel *panel = NSOpenPanel.openPanel;
+    panel.allowsMultipleSelection = NO;
+    _state = Loading;
+    [self controls:NO];
+    [panel beginSheetModalForWindow:_window
+                  completionHandler:^(NSModalResponse result) {
+                    if (result == NSModalResponseOK)
+                        [self replay:panel.URL];
+                    else
+                        [self ready:@""];
+                  }];
+}
+- (void)replay:(NSURL *)url {
+    _state = Replaying;
+    [self controls:NO];
+    ++_take;
+    if (_testOutput)
+        [_overlay show];
+    _status.stringValue = @"WAV…";
+    [self setupPreview];
+    NSString *language = _languages.selectedItem.representedObject;
+    dispatch_async(_control, ^{
+      AVAudioFile *file = [[AVAudioFile alloc] initForReading:url error:nil];
+      if (!file || file.processingFormat.channelCount != 1 || file.processingFormat.sampleRate != 16000 ||
+          file.length < 3200 || file.length > 16000 * 300) {
+          dispatch_async(dispatch_get_main_queue(), ^{
+            [self ready:TV(@"Choose a 16 kHz mono WAV, 0.2 s to 5 min.")];
+          });
+          return;
+      }
+      dispatch_sync(self->_work, ^{
+        self->_invalid = ![self->_engine begin:language];
+      });
+      double start = clockSeconds();
+      Endpoint endpoint;
+      AVAudioFramePosition cut = file.length - Endpoint::tail;
+      BOOL released = NO;
+      while (file.framePosition < file.length)
+          @autoreleasepool {
+              if (!released && file.framePosition == cut) {
+                  self->_released = clockSeconds();
+                  released = YES;
+                  if (self->_testOutput)
+                      dispatch_async(dispatch_get_main_queue(), ^{
+                        [self->_overlay processing];
+                      });
+                  BOOL early = endpoint.quiet();
+                  dispatch_async(self->_work, ^{
+                    [self->_engine stopPreview];
+                    if (early) {
+                        self->_padded = YES;
+                        [self->_engine padTail];
+                    }
+                  });
+                  if (early)
+                      break;
+              }
+              AVAudioFrameCount k = MIN(640, (released ? file.length : cut) - file.framePosition);
+              AVAudioPCMBuffer *buf = [[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat
+                                                                    frameCapacity:k];
+              if (![file readIntoBuffer:buf error:nil] || !buf.frameLength) {
+                  dispatch_async(self->_work, ^{
+                    self->_invalid = YES;
+                  });
+                  break;
+              }
+              double due = start + file.framePosition / 16000.;
+              [NSThread sleepForTimeInterval:fmax(0., due - clockSeconds())];
+              endpoint.push(buf.floatChannelData[0], buf.frameLength);
+              if (self->_testOutput) {
+                  double level = 0;
+                  for (unsigned j = 0; j < buf.frameLength; j++)
+                      level += pow(buf.floatChannelData[0][j], 2);
+                  float amplitude = sqrt(level / buf.frameLength);
+                  dispatch_async(dispatch_get_main_queue(), ^{
+                    [self->_overlay level:amplitude];
+                  });
+              }
+              dispatch_async(self->_work, ^{
+                @autoreleasepool {
+                    [self->_engine feed:buf.floatChannelData[0] count:buf.frameLength];
+                }
+              });
+          }
+      if (!released)
+          self->_released = clockSeconds();
+      [self finishAt:clockSeconds() replay:YES];
+    });
+}
+- (void)applicationWillTerminate:(NSNotification *)notification {
+    _binding.close();
+    if (_handler)
+        RemoveEventHandler(_handler);
+}
+@end
+int main() {
+    @autoreleasepool {
+        NSApplication *app = NSApplication.sharedApplication;
+        Controller *controller = [Controller new];
+        app.delegate = controller;
+        [app run];
+        (void)controller;
+    }
+}

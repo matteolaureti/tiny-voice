@@ -1,0 +1,139 @@
+en|it|es|fr|de|pt
+Language|Lingua|Idioma|Langue|Sprache|Idioma
+Permissions|Permessi|Permisos|Autorisations|Berechtigungen|Permissões
+Dictation|Dettatura|Dictado|Dictée|Diktat|Ditado
+Settings|Impostazioni|Ajustes|Réglages|Einstellungen|Definições
+Done|Fine|Listo|Terminé|Fertig|Concluir
+Open Tiny Voice|Apri Tiny Voice|Abrir Tiny Voice|Ouvrir Tiny Voice|Tiny Voice öffnen|Abrir Tiny Voice
+Continue|Continua|Continuar|Continuer|Weiter|Continuar
+Show guide|Rivedi guida|Ver guía|Revoir le guide|Zur Anleitung|Ver guia
+Back|Indietro|Atrás|Retour|Zurück|Voltar
+Skip|Salta|Omitir|Passer|Überspringen|Ignorar
+Step %ld of 3|Passo %ld di 3|Paso %ld de 3|Étape %ld sur 3|Schritt %ld von 3|Passo %ld de 3
+How would you like to dictate?|Come vuoi dettare?|¿Cómo quieres dictar?|Comment souhaitez-vous dicter ?|Wie möchtest du diktieren?|Como quer ditar?
+Dictation language|Lingua del dettato|Idioma del dictado|Langue de dictée|Diktiersprache|Idioma do ditado
+Your voice is transcribed on this Mac.|La voce viene trascritta direttamente sul Mac.|Tu voz se transcribe en este Mac.|Votre voix est transcrite sur ce Mac.|Deine Stimme wird auf diesem Mac transkribiert.|A sua voz é transcrita neste Mac.
+You can grant access later.|Puoi concedere i permessi anche in seguito.|Puedes conceder los permisos más tarde.|Vous pouvez accorder les autorisations plus tard.|Du kannst die Zugriffe auch später erlauben.|Pode conceder as permissões mais tarde.
+Hold the shortcut while you speak.|Tieni premuta la scorciatoia per parlare.|Mantén pulsado el atajo para hablar.|Maintenez le raccourci enfoncé pour parler.|Halte zum Sprechen die Tastenkombination gedrückt.|Mantenha o atalho premido para falar.
+Language packs|Pacchetti lingua|Paquetes de idiomas|Packs de langues|Sprachpakete|Pacotes de idiomas
+Loading…|Caricamento…|Cargando…|Chargement…|Wird geladen…|A carregar…
+Manage…|Gestisci…|Gestionar…|Gérer…|Verwalten…|Gerir…
+Download…|Scarica…|Descargar…|Télécharger…|Laden…|Transferir…
+No languages|Nessuna lingua|Sin idiomas|Aucune langue|Keine Sprache|Sem idiomas
+1 language installed|1 lingua sul Mac|1 idioma instalado|1 langue installée|1 Sprache installiert|1 idioma instalado
+%ld languages installed|%ld lingue sul Mac|%ld idiomas instalados|%ld langues installées|%ld Sprachen installiert|%ld idiomas instalados
+Microphone|Microfono|Micrófono|Microphone|Mikrofon|Microfone
+Accessibility|Accessibilità|Accesibilidad|Accessibilité|Bedienungshilfen|Acessibilidade
+Check|Verifica|Verificar|Vérifier|Prüfen|Verificar
+Check permissions|Verifica permessi|Verificar permisos|Vérifier les autorisations|Zugriffe prüfen|Verificar permissões
+Accessibility is enabled|Accessibilità autorizzata|Accesibilidad autorizada|Accessibilité autorisée|Bedienungshilfen erlaubt|Acessibilidade permitida
+If already enabled, check the Tiny Voice version and reopen the app.|Se è già attiva, verifica la versione di Tiny Voice e riapri l’app.|Si ya está activa, revisa la versión de Tiny Voice y vuelve a abrir la app.|Si elle est activée, vérifiez la version de Tiny Voice et relancez l’app.|Schon aktiviert? Prüfe die Version von Tiny Voice und öffne die App erneut.|Se já estiver ativa, verifique a versão do Tiny Voice e reabra a app.
+Enable Tiny Voice in Accessibility to type in other apps.|Abilita Tiny Voice in Accessibilità per scrivere nelle altre app.|Activa Tiny Voice en Accesibilidad para escribir en otras apps.|Activez Tiny Voice dans Accessibilité pour écrire dans les autres apps.|Erlaube Tiny Voice unter Bedienungshilfen die Eingabe in anderen Apps.|Ative o Tiny Voice em Acessibilidade para escrever noutras apps.
+✓ Allowed|✓ Autorizzato|✓ Autorizado|✓ Autorisé|✓ Erlaubt|✓ Permitido
+✓ Enabled|✓ Autorizzata|✓ Autorizada|✓ Autorisée|✓ Erlaubt|✓ Permitida
+Allow…|Consenti…|Permitir…|Autoriser…|Erlauben…|Permitir…
+Grant access…|Autorizza…|Autorizar…|Autoriser…|Zugriff erlauben…|Autorizar…
+Settings…|Impostazioni…|Ajustes…|Réglages…|Einstellungen…|Definições…
+Enabled for dictation|Attivo per la dettatura|Activo para dictar|Activé pour la dictée|Für Diktat aktiviert|Ativo para ditar
+Allow access to dictate|Da autorizzare per dettare|Necesario para dictar|Requis pour dicter|Für Diktat erforderlich|Necessário para ditar
+Access denied|Accesso negato|Acceso denegado|Accès refusé|Zugriff verweigert|Acesso negado
+Enabled for text insertion|Attiva per l’inserimento|Activa para insertar texto|Activée pour insérer du texte|Für Texteingabe aktiviert|Ativa para inserir texto
+Not allowed · Optional|Non autorizzata · Facoltativa|Sin autorizar · Opcional|Non autorisée · Facultative|Nicht erlaubt · Optional|Sem permissão · Opcional
+Shortcut|Scorciatoia|Atajo de teclado|Raccourci|Tastenkombination|Atalho
+Reset shortcut|Ripristina scorciatoia|Restablecer atajo|Rétablir le raccourci|Tastenkombination zurücksetzen|Repor atalho
+Copy to clipboard|Copia negli appunti|Copiar al portapapeles|Copier dans le presse-papiers|In Zwischenablage kopieren|Copiar para a área de transferência
+Insert into the active app|Inserisci nell’app attiva|Insertar en la app activa|Insérer dans l’app active|In aktive App einfügen|Inserir na app ativa
+Live transcription|Trascrizione in diretta|Transcripción en directo|Transcription en direct|Live-Transkription|Transcrição em direto
+Each dictation replaces the clipboard contents.|Ogni dettato sostituisce gli appunti.|Cada dictado reemplaza el portapapeles.|Chaque dictée remplace le contenu du presse-papiers.|Jedes Diktat ersetzt den Inhalt der Zwischenablage.|Cada ditado substitui a área de transferência.
+Requires the shortcut and Accessibility access.|Con la scorciatoia, se autorizzi Accessibilità.|Requiere el atajo y el permiso de Accesibilidad.|Avec le raccourci et l’autorisation d’accessibilité.|Mit Tastenkombination und Bedienungshilfen.|Com o atalho e a permissão de Acessibilidade.
+Show a preview while you speak.|Mostra l’anteprima mentre parli.|Muestra una vista previa mientras hablas.|Affiche un aperçu pendant que vous parlez.|Zeigt beim Sprechen eine Vorschau an.|Mostra uma prévia enquanto fala.
+Inserts the text when you release the keys.|Inserisce il testo al rilascio.|Inserta el texto al soltar las teclas.|Insère le texte quand vous relâchez les touches.|Fügt beim Loslassen der Tasten Text ein.|Insere o texto ao soltar as teclas.
+Enable Accessibility under Permissions.|Richiede Accessibilità nei permessi.|Activa Accesibilidad en Permisos.|Activez Accessibilité dans Autorisations.|Erlaube Bedienungshilfen unter Berechtigungen.|Ative Acessibilidade em Permissões.
+Press keys…|Premi i tasti…|Pulsa las teclas…|Appuyez…|Tasten drücken…|Prima as teclas…
+Change shortcut|Modifica scorciatoia|Cambiar atajo|Modifier le raccourci|Tastenkombination ändern|Alterar atalho
+Select the keys to change them.|Seleziona i tasti per modificarli.|Pulsa las teclas para cambiarlas.|Cliquez sur les touches pour modifier.|Zum Ändern auf die Tasten klicken.|Selecione as teclas para as alterar.
+Shortcut unavailable|Scorciatoia non disponibile|Atajo no disponible|Raccourci indisponible|Tastenkombination nicht verfügbar|Atalho indisponível
+Use ⌃ or ⌥ with a key, or F1–F20.|Usa ⌃ o ⌥ con un tasto, oppure F1–F20.|Usa ⌃ o ⌥ con una tecla, o F1–F20.|Utilisez ⌃ ou ⌥ et une touche, ou F1–F20.|Nutze ⌃ oder ⌥ mit Taste oder F1–F20.|Use ⌃ ou ⌥ com uma tecla ou F1–F20.
+Shortcut in use. Try another.|Combinazione occupata. Riprova.|Atajo en uso. Prueba otro.|Raccourci pris. Essayez un autre.|Schon belegt. Andere Tasten wählen.|Atalho em uso. Tente outro.
+Esc to cancel|Esc per annullare|Esc para cancelar|Échap pour annuler|Esc zum Abbrechen|Esc para cancelar
+Automatic|Automatica|Automático|Automatique|Automatisch|Automático
+Open WAV…|Apri WAV…|Abrir WAV…|Ouvrir un WAV…|WAV öffnen…|Abrir WAV…
+Hide Tiny Voice|Nascondi Tiny Voice|Ocultar Tiny Voice|Masquer Tiny Voice|Tiny Voice ausblenden|Ocultar Tiny Voice
+Quit Tiny Voice|Esci da Tiny Voice|Salir de Tiny Voice|Quitter Tiny Voice|Tiny Voice beenden|Sair do Tiny Voice
+Edit|Modifica|Edición|Édition|Bearbeiten|Editar
+Copy|Copia|Copiar|Copier|Kopieren|Copiar
+Paste|Incolla|Pegar|Coller|Einsetzen|Colar
+Select All|Seleziona tutto|Seleccionar todo|Tout sélectionner|Alles auswählen|Selecionar tudo
+Manage language packs|Gestisci pacchetti lingua|Gestionar paquetes de idiomas|Gérer les packs de langues|Sprachpakete verwalten|Gerir pacotes de idiomas
+Transcript|Trascrizione|Transcripción|Transcription|Transkript|Transcrição
+Time from release to final text|Dal rilascio al testo finale|Desde que sueltas hasta el texto final|Du relâchement au texte final|Vom Loslassen bis zum fertigen Text|Tempo até ao texto final após soltar
+Copy transcript|Copia trascrizione|Copiar transcripción|Copier la transcription|Transkript kopieren|Copiar transcrição
+With the keyboard, activate once to start and again to stop.|Con la tastiera, attiva una volta per iniziare e una seconda per terminare.|Con el teclado, pulsa una vez para empezar y otra para terminar.|Au clavier, appuyez une fois pour démarrer, puis pour arrêter.|Per Tastatur einmal zum Starten und erneut zum Beenden drücken.|No teclado, prima uma vez para iniciar e de novo para terminar.
+Download a language…|Scarica una lingua…|Descargar un idioma…|Télécharger une langue…|Sprache laden…|Transferir um idioma…
+Show Tiny Voice|Mostra Tiny Voice|Mostrar Tiny Voice|Afficher Tiny Voice|Tiny Voice anzeigen|Mostrar Tiny Voice
+Hold to dictate|Tieni premuto per dettare|Mantén pulsado para dictar|Maintenez pour dicter|Zum Diktieren gedrückt halten|Mantenha premido para ditar
+Download a language pack|Scarica un pacchetto lingua|Descarga un paquete de idiomas|Téléchargez un pack de langues|Sprachpaket laden|Transfira um pacote de idiomas
+Model unavailable|Modello non disponibile|Modelo no disponible|Modèle indisponible|Modell nicht verfügbar|Modelo indisponível
+Listening…|In ascolto…|Escuchando…|Écoute…|Hört zu…|A ouvir…
+Transcribing…|Trascrizione…|Transcribiendo…|Transcription…|Transkription…|A transcrever…
+Press again to stop.|Premi di nuovo per terminare.|Pulsa de nuevo para finalizar.|Appuyez à nouveau pour terminer.|Zum Beenden erneut drücken.|Prima de novo para terminar.
+Release to finish.|Rilascia per terminare.|Suelta para terminar.|Relâchez pour terminer.|Zum Beenden loslassen.|Solte para terminar.
+Choose a language|Scegli una lingua|Elige un idioma|Choisissez une langue|Sprache wählen|Escolha um idioma
+Download a pack to start dictating.|Scarica un pacchetto per iniziare a dettare.|Descarga un paquete para empezar a dictar.|Téléchargez un pack pour commencer à dicter.|Lade zum Diktieren ein Sprachpaket.|Transfira um pacote para começar a ditar.
+Hold the keys to dictate|Tieni premuti i tasti per dettare|Mantén pulsadas las teclas para dictar|Maintenez les touches pour dicter|Zum Diktieren die Tasten gedrückt halten|Mantenha as teclas premidas para ditar
+Hold the microphone button|Tieni premuto il microfono|Mantén pulsado el micrófono|Maintenez le bouton du micro|Mikrofontaste gedrückt halten|Mantenha o microfone premido
+Release to insert the text.|Rilasciali per inserire il testo.|Suelta para insertar el texto.|Relâchez pour insérer le texte.|Zum Einfügen des Textes loslassen.|Solte para inserir o texto.
+Release the keys to finish.|Rilasciali per terminare.|Suelta para terminar.|Relâchez pour terminer.|Zum Beenden loslassen.|Solte para terminar.
+Hold %@ to dictate.|Tieni premuti %@ per dettare.|Mantén pulsado %@ para dictar.|Maintenez %@ pour dicter.|Zum Diktieren %@ gedrückt halten.|Mantenha %@ premido para ditar.
+Language packs on this Mac|Pacchetti|Paquetes de idiomas|Packs de langues|Sprachpakete|Pacotes de idiomas
+Download only the languages you use from GitHub.|Scarica da GitHub solo le lingue che usi.|Descarga de GitHub solo los idiomas que uses.|Téléchargez sur GitHub les langues que vous utilisez.|Lade nur die benötigten Sprachen von GitHub.|Transfira do GitHub apenas os idiomas que usa.
+Search by language or code|Cerca una lingua o un codice|Buscar idioma o código|Rechercher une langue ou un code|Sprache oder Code suchen|Procurar idioma ou código
+Installed packs|Installati|Instalados|Installés|Installiert|Instalados
+Available to download|Da scaricare|Por descargar|À télécharger|Zum Download|Por transferir
+Installed|Installato|Instalado|Installé|Installiert|Instalado
+Available|Disponibile|Disponible|Disponible|Verfügbar|Disponível
+Downloading…|Download in corso…|Descargando…|Téléchargement…|Wird geladen…|A transferir…
+Remove|Rimuovi|Eliminar|Supprimer|Entfernen|Remover
+Download|Scarica|Descargar|Télécharger|Laden|Transferir
+Please wait…|Attendi…|Espera…|Patientez…|Bitte warten…|Aguarde…
+No matching languages|Nessuna lingua trovata|No se encontraron idiomas|Aucune langue trouvée|Keine Sprache gefunden|Nenhum idioma encontrado
+%lu of %lu packs  ·  %.1f MiB on this Mac|%lu di %lu pacchetti  ·  %.1f MiB sul Mac|%lu de %lu paquetes  ·  %.1f MiB en el Mac|%lu packs sur %lu  ·  %.1f Mio sur le Mac|%lu von %lu Paketen  ·  %.1f MiB auf dem Mac|%lu de %lu pacotes  ·  %.1f MiB no Mac
+Remove this pack from your Mac?|Rimuovere il pacchetto dal Mac?|¿Eliminar el paquete del Mac?|Supprimer ce pack du Mac ?|Paket vom Mac entfernen?|Remover o pacote do Mac?
+%@. You can download these languages again.|%@. Potrai scaricare di nuovo queste lingue.|%@. Podrás volver a descargar estos idiomas.|%@. Vous pourrez télécharger ces langues à nouveau.|%@. Diese Sprachen können erneut geladen werden.|%@. Pode voltar a transferir estes idiomas.
+Cancel|Annulla|Cancelar|Annuler|Abbrechen|Cancelar
+Remove pack|Rimuovi pacchetto|Eliminar paquete|Supprimer le pack|Paket entfernen|Remover pacote
+Could not remove the pack. Try again.|Rimozione non riuscita. Riprova.|No se pudo eliminar. Inténtalo de nuevo.|Échec de la suppression. Réessayez.|Entfernen fehlgeschlagen. Erneut versuchen.|Não foi possível remover. Tente de novo.
+Downloading %@…|Scarico %@…|Descargando %@…|Téléchargement de %@…|%@ wird geladen…|A transferir %@…
+Copied|Copiato|Copiado|Copié|Kopiert|Copiado
+Copy failed. Try again.|Copia non riuscita. Riprova.|Error al copiar. Inténtalo de nuevo.|Échec de la copie. Réessayez.|Kopieren fehlgeschlagen. Erneut versuchen.|Falha ao copiar. Tente de novo.
+Allow microphone access to dictate|Autorizza il microfono per dettare|Permite el acceso al micrófono para dictar|Autorisez le micro pour dicter|Zum Diktieren Mikrofon erlauben|Permita o acesso ao microfone para ditar
+Microphone allowed. Press again to dictate.|Microfono autorizzato. Premi di nuovo per dettare.|Micrófono autorizado. Pulsa de nuevo para dictar.|Micro autorisé. Appuyez à nouveau pour dicter.|Mikrofon erlaubt. Zum Diktieren erneut drücken.|Microfone permitido. Prima de novo para ditar.
+Microphone off. Check Privacy & Security.|Microfono disattivato. Controlla Privacy e sicurezza.|Micrófono apagado. Revisa Privacidad y seguridad.|Micro désactivé. Vérifiez Confidentialité et sécurité.|Mikrofon aus. Datenschutz & Sicherheit prüfen.|Microfone inativo. Verifique Privacidade e segurança.
+Allow Tiny Voice in Privacy & Security → Microphone|Abilita Tiny Voice in Privacy e sicurezza → Microfono|Activa Tiny Voice en Privacidad y seguridad → Micrófono|Activez Tiny Voice dans Confidentialité et sécurité → Micro|Tiny Voice in Datenschutz & Sicherheit → Mikrofon erlauben|Ative Tiny Voice em Privacidade e segurança → Microfone
+Starting…|Avvio…|Iniciando…|Démarrage…|Startet…|A iniciar…
+Stop dictation|Termina dettatura|Finalizar dictado|Terminer la dictée|Diktat beenden|Terminar ditado
+Release|Rilascia|Soltar|Relâcher|Loslassen|Soltar
+Audio unavailable|Audio non disponibile|Audio no disponible|Audio indisponible|Audio nicht verfügbar|Áudio indisponível
+No speech detected|Nessuna voce|No se detectó voz|Aucune voix détectée|Keine Sprache erkannt|Nenhuma voz detetada
+Choose a 16 kHz mono WAV, 0.2 s to 5 min.|Seleziona un WAV mono a 16 kHz, da 0,2 s a 5 min.|Elige un WAV mono a 16 kHz de 0,2 s a 5 min.|Choisissez un WAV mono 16 kHz de 0,2 s à 5 min.|Mono-WAV mit 16 kHz, 0,2 s bis 5 Min. wählen.|Escolha um WAV mono a 16 kHz de 0,2 s a 5 min.
+Nothing inserted|Nessun inserimento|Sin inserción|Aucune insertion|Nichts eingefügt|Nada inserido
+Allow Accessibility in Settings|Autorizza Accessibilità nelle impostazioni|Autoriza Accesibilidad en Ajustes|Autorisez Accessibilité dans Réglages|Bedienungshilfen in Einstellungen erlauben|Permita Acessibilidade nas Definições
+Field unavailable|Campo non disponibile|Campo no disponible|Champ indisponible|Feld nicht verfügbar|Campo indisponível
+App changed|App cambiata|La app ha cambiado|App modifiée|App gewechselt|A app mudou
+Field changed|Campo cambiato|El campo ha cambiado|Champ modifié|Feld gewechselt|O campo mudou
+Use Copy for this field|Usa Copia per questo campo|Usa Copiar para este campo|Utilisez Copier pour ce champ|Für dieses Feld Kopieren verwenden|Use Copiar para este campo
+Insertion not confirmed|Inserimento non confermato|Inserción sin confirmar|Insertion non confirmée|Einfügen nicht bestätigt|Inserção não confirmada
+Check the detector and catalog files|Controlla i file del rilevatore e del catalogo|Revisa los archivos del detector y del catálogo|Vérifiez les fichiers de détection et du catalogue|Erkennungs- und Katalogdateien prüfen|Verifique os ficheiros do detetor e do catálogo
+Download the language pack|Scarica il pacchetto della lingua|Descarga el paquete de idiomas|Téléchargez le pack de langues|Sprachpaket laden|Transfira o pacote de idiomas
+Invalid model. Remove it and download it again.|Modello non valido. Rimuovilo e scaricalo di nuovo.|Modelo no válido. Elimínalo y vuelve a descargarlo.|Modèle invalide. Supprimez-le et téléchargez-le à nouveau.|Ungültiges Modell. Entfernen und erneut laden.|Modelo inválido. Remova e volte a transferir.
+Language detection failed|Errore del rilevatore di lingua|Error de detección de idioma|Échec de détection de la langue|Spracherkennung fehlgeschlagen|Falha ao detetar o idioma
+Invalid response|Risposta non valida|Respuesta no válida|Réponse invalide|Ungültige Antwort|Resposta inválida
+Incomplete or invalid download|Download incompleto o non valido|Descarga incompleta o no válida|Téléchargement incomplet ou invalide|Download unvollständig oder ungültig|Transferência incompleta ou inválida
+Unable to decompress|Impossibile decomprimere|No se pudo descomprimir|Décompression impossible|Entpacken fehlgeschlagen|Falha ao descomprimir
+Model integrity check failed|Integrità del modello non verificata|Error de integridad del modelo|Échec de vérification du modèle|Modellprüfung fehlgeschlagen|Falha ao verificar o modelo
+Could not save file|Scrittura non riuscita|Error al guardar|Échec de l’enregistrement|Speichern fehlgeschlagen|Falha ao guardar
+Unknown pack|Pacchetto sconosciuto|Paquete desconocido|Pack inconnu|Unbekanntes Paket|Pacote desconhecido
+Download unavailable|Download non disponibile|Descarga no disponible|Téléchargement indisponible|Download nicht verfügbar|Transferência indisponível
+Tiny Voice uses the microphone to transcribe your voice on this Mac.|Tiny Voice usa il microfono per trascrivere la voce su questo Mac.|Tiny Voice usa el micrófono para transcribir tu voz en este Mac.|Tiny Voice utilise le micro pour transcrire votre voix sur ce Mac.|Tiny Voice nutzt das Mikrofon, um deine Stimme auf diesem Mac zu transkribieren.|O Tiny Voice usa o microfone para transcrever a sua voz neste Mac.
+About Tiny Voice|Informazioni su Tiny Voice|Acerca de Tiny Voice|À propos de Tiny Voice|Über Tiny Voice|Sobre o Tiny Voice
+License and notices|Licenza e crediti|Licencia y créditos|Licence et crédits|Lizenz und Hinweise|Licença e créditos

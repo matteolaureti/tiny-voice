@@ -1,0 +1,215 @@
+// Offscreen only. No microphone, shortcuts, clipboard or permission requests.
+#import "../dictation/Overlay.mm"
+#import "../dictation/Packs.h"
+#import "../dictation/Setup.h"
+#import "../dictation/Strings.h"
+#import <ImageIO/ImageIO.h>
+#include <cassert>
+@interface TestSetup : VoiceSetup
+@property BOOL permission;
+@end
+@implementation TestSetup
+- (BOOL)accessAllowed {
+    return self.permission;
+}
+@end
+@interface VoiceSetup (Test)
+- (void)apply:(VoiceShortcut)choice;
+@end
+static void checkLabels(NSView *view) {
+    for (NSView *child in view.subviews) {
+        if (child.hidden)
+            continue;
+        if ([child isKindOfClass:NSTextField.class]) {
+            NSTextField *label = (NSTextField *)child;
+            if (label.intrinsicContentSize.width > label.frame.size.width + 1) {
+                fprintf(stderr, "Clipped: %s (%g > %g)\n", label.stringValue.UTF8String,
+                        label.intrinsicContentSize.width, label.frame.size.width);
+                abort();
+            }
+        }
+        checkLabels(child);
+    }
+}
+static void checkShortcut() {
+    NSString *domain = NSUUID.UUID.UUIDString;
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:domain];
+    VoiceShortcut standard;
+    assert(VoiceShortcut::read(defaults) == standard && standard.valid());
+    assert((!VoiceShortcut{kVK_ANSI_C, cmdKey}.valid()));
+    assert((!VoiceShortcut{kVK_ANSI_D, 0}.valid()));
+    assert((VoiceShortcut{kVK_F12, 0}.valid()));
+    auto changed = VoiceShortcut{kVK_ANSI_B, controlKey | optionKey | shiftKey};
+    assert(changed.valid() && changed.keys().count == 4);
+    changed.save(defaults);
+    assert(VoiceShortcut::read(defaults) == changed);
+    [defaults removePersistentDomainForName:domain];
+}
+static void snapshot(NSView *view, NSString *name) {
+    [view layoutSubtreeIfNeeded];
+    if ([view isKindOfClass:VoiceSetup.class])
+        checkLabels(view);
+    NSString *lang = NSBundle.mainBundle.preferredLocalizations.firstObject;
+    if (lang)
+        name = [NSString stringWithFormat:@"%@-%@", lang, name];
+    NSBitmapImageRep *image = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
+    [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
+    NSString *path = [NSString stringWithFormat:@".build/%@.png", name];
+    assert([[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path
+                                                                                     atomically:YES]);
+}
+static void demo(VoiceOverlay *overlay, NSView *view, Meter *meter) {
+    NSURL *file = [NSURL fileURLWithPath:@".build/VoiceDemo.gif"];
+    CGImageDestinationRef out =
+        CGImageDestinationCreateWithURL((__bridge CFURLRef)file, CFSTR("com.compuserve.gif"), 72, nil);
+    assert(out);
+    CGImageDestinationSetProperties(
+        out,
+        (__bridge CFDictionaryRef)
+            @{(NSString *)kCGImagePropertyGIFDictionary : @{(NSString *)kCGImagePropertyGIFLoopCount : @0}});
+    NSArray *lines = @[
+        @"", @"Tomorrow morning", @"Tomorrow morning I’m taking", @"Tomorrow morning I’m taking the train",
+        @"Tomorrow morning I’m taking the train to Florence.",
+        @"Tomorrow morning I’m taking the train to Florence."
+    ];
+    for (int i = 0; i < 72; i++)
+        @autoreleasepool {
+            [overlay caption:lines[i / 12]];
+            if (i == 63)
+                [overlay processing];
+            [overlay level:.002 + .06 * pow(sin(i * .23), 4)];
+            [meter animate];
+            NSBitmapImageRep *image = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
+            [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
+            CGImageDestinationAddImage(
+                out, image.CGImage, (__bridge CFDictionaryRef) @{
+                    (NSString *)
+                    kCGImagePropertyGIFDictionary : @{(NSString *)kCGImagePropertyGIFDelayTime : @.04}
+                });
+        }
+    assert(CGImageDestinationFinalize(out));
+    CFRelease(out);
+}
+int main() {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        [NSUserDefaults.standardUserDefaults registerDefaults:@{
+            @"AutoCopy" : @YES,
+            @"Live" : @YES,
+            @"Insert" : @YES
+        }];
+        checkShortcut();
+        NSString *expected = [NSUserDefaults.standardUserDefaults stringForKey:@"Expected"];
+        if (expected) {
+            assert([NSBundle.mainBundle.preferredLocalizations.firstObject isEqual:expected]);
+            printf("%s %s %s\n", expected.UTF8String, TV(@"Permissions").UTF8String,
+                   languageTitle(@"it").UTF8String);
+        }
+        NSRect bounds = NSMakeRect(0, 0, 556, 424);
+        NSWindow *window = [[NSWindow alloc] initWithContentRect:bounds
+                                                       styleMask:NSWindowStyleMaskBorderless
+                                                         backing:NSBackingStoreBuffered
+                                                           defer:NO];
+        for (NSString *theme in @[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]) {
+            window.appearance = [NSAppearance appearanceNamed:theme];
+            TestSetup *setup = [[TestSetup alloc] initWithFrame:bounds guide:YES];
+            setup.shortcutActive = YES;
+            setup.applyShortcut = ^BOOL(VoiceShortcut choice) {
+              return choice.key != kVK_ANSI_C;
+            };
+            window.contentView = setup;
+            NSPopUpButton *source = [NSPopUpButton new];
+            source.enabled = NO;
+            [setup updateLanguages:source canManage:YES status:TV(@"Download a language pack")];
+            assert(![[setup valueForKey:@"languages"] isEnabled] && [[setup valueForKey:@"packs"] isEnabled]);
+            snapshot(setup, [theme stringByAppendingString:@"-empty"]);
+            [source addItemsWithTitles:@[
+                languageTitle(@"auto"), languageTitle(@"en"), languageTitle(@"it"), languageTitle(@"pt"),
+                languageTitle(@"es")
+            ]];
+            source.enabled = YES;
+            [setup updateLanguages:source canManage:YES status:@""];
+            assert([[setup valueForKey:@"languages"] numberOfItems] == 5);
+            __block BOOL done = NO;
+            setup.complete = ^{
+              done = YES;
+            };
+            NSButton *next = [setup valueForKey:@"next"], *back = [setup valueForKey:@"back"];
+            for (int page = 0; page < 3; page++) {
+                snapshot(setup, [NSString stringWithFormat:@"%@-%d", theme, page]);
+                assert([[setup valueForKey:@"step"] intValue] == page);
+                if (page == 1) {
+                    assert([setup valueForKey:@"poll"]);
+                    NSButton *verify = [setup valueForKey:@"check"];
+                    NSButton *access = [setup valueForKey:@"access"];
+                    NSTextField *info = [setup valueForKey:@"permissionHelp"];
+                    assert(verify && access.enabled);
+                    [verify sendAction:verify.action to:verify.target];
+                    [setup refreshAccess];
+                    assert(info.stringValue.length > 0);
+                    checkLabels(setup);
+                    setup.permission = YES;
+                    [setup refreshAccess];
+                    assert(!access.enabled && [info.stringValue isEqual:TV(@"Accessibility is enabled")]);
+                    snapshot(setup, [theme stringByAppendingString:@"-allowed"]);
+                    setup.permission = NO;
+                    [setup refreshAccess];
+                    assert(access.enabled);
+                    assert(![info.stringValue isEqual:TV(@"Accessibility is enabled")]);
+                }
+                if (page == 2) {
+                    assert(![setup valueForKey:@"check"]);
+                    VoiceShortcut previous = setup.shortcut;
+                    [setup apply:VoiceShortcut{kVK_ANSI_C, optionKey | controlKey}];
+                    assert(setup.shortcut == previous);
+                    [setup apply:VoiceShortcut{kVK_ANSI_A, 0}];
+                    assert(setup.shortcut == previous);
+                    checkLabels(setup);
+                    auto custom = VoiceShortcut{kVK_ANSI_B, optionKey | controlKey | shiftKey};
+                    [setup apply:custom];
+                    assert(setup.shortcut == custom);
+                    NSButton *reset = [setup valueForKey:@"reset"];
+                    [reset sendAction:reset.action to:reset.target];
+                    assert(setup.shortcut == previous);
+                }
+                [next sendAction:next.action to:next.target];
+            }
+            assert(done);
+            [back sendAction:back.action to:back.target];
+            assert([[setup valueForKey:@"step"] intValue] == 1);
+            VoiceArt *art = [[VoiceArt alloc] initWithFrame:NSMakeRect(0, 0, 468, 84)];
+            art.keycaps = VoiceShortcut{}.keys();
+            art.keys = art.waves = YES;
+            [setup addSubview:art];
+            snapshot(art, [theme stringByAppendingString:@"-keys"]);
+        }
+        if (expected && ![expected isEqual:@"it"])
+            return 0;
+        VoiceOverlay *overlay = [VoiceOverlay new];
+        NSPanel *panel = [overlay valueForKey:@"panel"];
+        assert(!panel.canBecomeKeyWindow && !panel.canBecomeMainWindow && panel.ignoresMouseEvents);
+        [overlay caption:@"Tomorrow morning I’m taking the train to Florence."];
+        Meter *meter = [overlay valueForKey:@"meter"];
+        NSTextField *caption = [overlay valueForKey:@"caption"];
+        assert(caption.font.pointSize == 12 && caption.maximumNumberOfLines == 1);
+        for (int i = 0; i < 20; i++) {
+            [overlay level:.06];
+            [meter animate];
+        }
+        snapshot(panel.contentView, @"VoicePreview");
+        [overlay caption:[@"Beginning " stringByPaddingToLength:300
+                                                     withString:@"hello 🌱, "
+                                                startingAtIndex:0]];
+        assert(caption.stringValue.length < 110 && [caption.stringValue hasPrefix:@"…"]);
+        snapshot(panel.contentView, @"VoiceLong");
+        [overlay processing];
+        for (int i = 0; i < 12; i++)
+            [meter animate];
+        assert(meter.processing);
+        snapshot(panel.contentView, @"VoiceProcessing");
+        meter.processing = NO;
+        [meter reset];
+        demo(overlay, panel.contentView, meter);
+        puts("OK setup, language availability, progress, back, completion, caption, focus, meter");
+    }
+}
