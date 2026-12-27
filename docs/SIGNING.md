@@ -111,3 +111,28 @@ See Apple's [Developer ID guide](https://developer.apple.com/help/account/certif
 and [notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution),
 the [Sparkle documentation](https://sparkle-project.org/documentation/)
 and [GPL section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6).
+
+### Cloud-managed Developer ID in Xcode
+
+The standard edition can also be distributed through Xcode's cloud signing
+workflow. Sign into Xcode with an Apple Developer team authorized to use
+cloud-managed Developer ID, then set up the local Apple Development identity
+and Sparkle key described above. Keep the same commit and signing key through
+the entire process.
+
+```sh
+./script/release.sh cloud-submit
+# After Apple has accepted the submission, use the directory printed above.
+./script/release.sh cloud-export .build/cloud.XXXXXX
+```
+
+The first command signs a local staging build, creates an Xcode archive,
+then requests Developer ID signing and notarization through Xcode. Export
+can be retried while Apple processes the submission. It verifies the signed
+app and stapled ticket in the extracted ZIP and mounted disk image. The
+cloud-managed key signs the application. The outer DMG is unsigned in this
+workflow. The ZIP is used for signed Sparkle updates in both distribution
+workflows. Verify the SHA-256 checksums before publishing.
+
+Keep the private submission directory, Xcode logs, certificates and keychain
+material off GitHub. See [Apple's cloud signing guide](https://developer.apple.com/help/account/certificates/cloud-managed-certificates/).
