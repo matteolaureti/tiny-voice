@@ -5,6 +5,8 @@
 
 <p align="center"><img src="docs/preview.gif" width="360" alt="The floating audio meter and live caption update while dictating a sentence."></p>
 
+**[Download Tiny Voice for Apple Silicon (ZIP)](../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.zip)** · [Disk image (DMG)](../../releases/download/v0.6.1/Tiny-Voice-0.6.1-arm64.dmg) · [Release notes and checksums](../../releases/tag/v0.6.1)
+
 Hold **Control + Option + D** in a text field. Tiny Voice shows an optional
 live caption while you speak. Release to copy the final text or insert it
 into the app where you started. Customize the shortcut and these behaviors
@@ -83,10 +85,18 @@ experiment. The recordings and transcripts are private.
 - **Small models** — TinyASR uses INT4 weights. Install additional packs
   independently and remove the ones you no longer need.
 
-## Build and run
+## Install the standard edition
 
-The first notarized standard edition is in preparation. The **Code → Download
-ZIP** archive contains source and build scripts. You can build locally now.
+1. Download the app ZIP above and double-click to expand it, or open the DMG.
+2. Drag **Tiny Voice** to Applications. Eject the disk image if you used one.
+3. Launch Tiny Voice from Applications. Complete setup to choose a shortcut
+   and permissions.
+
+The app in both downloads is signed with Developer ID and notarized by Apple.
+The outer disk image is unsigned. The attached `SHA256SUMS` file covers both
+downloads. **Code → Download ZIP** contains the source tree.
+
+## Build from source
 
 Use an Apple Silicon Mac running macOS 15 or newer, Xcode with the macOS SDK
 and command-line tools, Python 3, and a recent stable [Rust toolchain](https://rustup.rs/)
