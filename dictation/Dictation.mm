@@ -1,4 +1,5 @@
 #include "Endpoint.h"
+#include "DictationGesture.h"
 #import "Engine.h"
 #import "AudioImport.h"
 #import "Insertion.h"
@@ -51,13 +52,20 @@ static NSTextField *label(NSView *view, NSRect r, NSString *text, CGFloat size, 
 enum State { Loading, Ready, Recording, Tail, Processing, Importing, Replaying };
 @interface Controller : NSObject <NSApplicationDelegate, NSWindowDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, NSMenuDelegate>
 - (void)press:(BOOL)down source:(NSInteger)source;
+- (void)cancelShortcut;
+- (void)releasePress;
 @end
 static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *context) {
     EventHotKeyID idValue = {};
     if (GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, nullptr, sizeof(idValue),
                           nullptr, &idValue) ||
-        idValue.signature != 'TbIt' || idValue.id != 1)
+        idValue.signature != 'TbIt' || (idValue.id != 1 && idValue.id != 2))
         return eventNotHandledErr;
+    if (idValue.id == 2) {
+        if (GetEventKind(event) == kEventHotKeyPressed)
+            [(__bridge Controller *)context cancelShortcut];
+        return noErr;
+    }
     [(__bridge Controller *)context press:GetEventKind(event) == kEventHotKeyPressed source:2];
     return noErr;
 }
@@ -103,6 +111,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSTextField *_status, *_latency;
     NSStatusItem *_icon;
     VoiceBinding _binding;
+    DictationGesture _gesture;
+    EventHotKeyRef _escape;
+    NSString *_previousText, *_previousLatency;
     EventHandlerRef _handler;
     dispatch_queue_t _work, _control, _capture;
     BeamEngine *_engine;
@@ -117,7 +128,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     [NSUserDefaults.standardUserDefaults
-        registerDefaults:@{@"Live" : @YES, @"Insert" : @YES, @"AutoCopy" : @YES}];
+        registerDefaults:@{@"Live" : @YES, @"Insert" : @YES, @"AutoCopy" : @YES, @"HandsFree" : @YES}];
     _overlay = [VoiceOverlay new];
     NSMenu *bar = [NSMenu new];
     NSMenuItem *app = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""];
@@ -222,6 +233,14 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _hold.controlSize = NSControlSizeLarge;
     _hold.bezelColor = [NSColor colorWithSRGBRed:.07 green:.34 blue:.8 alpha:1];
     __weak Controller *weak = self;
+    _overlay.stop = ^{
+      Controller *owner = weak;
+      if (owner && owner->_state == Recording && owner->_gesture.locked())
+          [owner releasePress];
+    };
+    _overlay.cancel = ^{
+      [weak cancelShortcut];
+    };
     _hold.press = ^(BOOL down) {
       [weak press:down source:1];
     };
@@ -471,13 +490,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         [self ready:@""];
 #if TV_REPLAY_TEST
         if (self->_testOutput && [NSUserDefaults.standardUserDefaults boolForKey:@"TestMenu"])
-            [self checkStatusMenu];
-        NSString *input = [NSUserDefaults.standardUserDefaults stringForKey:@"TestAudio"];
-        NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
-        if (self->_testOutput && input)
-            [self transcribeFile:[NSURL fileURLWithPath:input] using:nil];
-        else if (self->_testOutput && sample)
-            [self replay:[NSURL fileURLWithPath:sample]];
+            [self checkStatusMenuThen:^{ [self runReplayTests]; }];
+        else if (self->_testOutput)
+            [self runReplayTests];
 #endif
       });
     });
@@ -497,7 +512,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     return btn;
 }
 - (void)toggleRecording:(id)sender {
-    [self press:_state != Recording source:3];
+    if (_state == Recording && _gesture.locked())
+        [self releasePress];
+    else
+        [self press:_state != Recording source:3];
 }
 - (void)updateHome {
     BOOL blank = _state == Importing || !_text.string.length;
@@ -523,7 +541,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     } else if (_state == Recording || _state == Replaying || _state == Tail) {
         _hint.stringValue = _state == Recording ? TV(@"Listening…") : TV(@"Transcribing…");
         _subhint.stringValue = _state == Recording
-                                   ? (_source == 3 ? TV(@"Press again to stop.") : TV(@"Release to finish."))
+                                   ? ((_source == 3 || _gesture.locked()) ? TV(@"Press again to stop.") : TV(@"Release to finish."))
                                    : @"";
     } else if (!_languages.numberOfItems) {
         _hint.stringValue = TV(@"Choose a language");
@@ -872,7 +890,32 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     };
 }
 - (void)press:(BOOL)down source:(NSInteger)source {
-    if (down && source == 1 && _source == 3 && _state == Recording) {
+    if (source == 2 && _source == 2 && _state == Recording) {
+        switch (_gesture.edge(down, clockSeconds())) {
+        case DictationGesture::Wait: {
+            NSUInteger token = _take;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(DictationGesture::gapLimit * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+              if (token == self->_take && self->_state == Recording && self->_gesture.waiting())
+                  [self releasePress];
+            });
+            break;
+        }
+        case DictationGesture::Lock:
+            [_overlay lock];
+            _hold.title = TV(@"Stop dictation");
+            _hold.accessibilityLabel = _hold.title;
+            [self updateHome];
+            break;
+        case DictationGesture::Finish:
+            [self releasePress];
+            break;
+        case DictationGesture::Ignore:
+            break;
+        }
+        return;
+    }
+    if (down && source == 1 && (_source == 3 || _gesture.locked()) && _state == Recording) {
         [self releasePress];
         return;
     }
@@ -906,6 +949,15 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         } else
             _status.stringValue = TV(@"Allow Tiny Voice in Privacy & Security → Microphone");
         return;
+    }
+    if (source == 2) {
+        _gesture.begin(clockSeconds(), [NSUserDefaults.standardUserDefaults boolForKey:@"HandsFree"]);
+        _previousText = [_text.string copy];
+        _previousLatency = [_latency.stringValue copy];
+        // Escape is reserved only for the lifetime of a keyboard dictation.
+        if (RegisterEventHotKey(kVK_Escape, 0, {'TbIt', 2}, GetApplicationEventTarget(),
+                                kEventHotKeyExclusive, &_escape) != noErr)
+            _escape = nullptr;
     }
     _source = source;
     _state = Recording;
@@ -1015,8 +1067,47 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       }
     });
 }
+- (void)resetShortcut {
+    if (_escape)
+        UnregisterEventHotKey(_escape);
+    _escape = nullptr;
+    _gesture.reset();
+    _previousText = _previousLatency = nil;
+}
+- (void)cancelShortcut {
+    if (_state != Recording || _source != 2)
+        return;
+    _state = Tail;
+    ++_take; // Invalidate queued previews, startup callbacks and tap deadlines.
+    _insertion = nil;
+    _text.string = _previousText ?: @"";
+    _latency.stringValue = _previousLatency ?: @"";
+    _copy.enabled = _text.string.length > 0;
+    [self resetShortcut];
+    [_overlay end:nil];
+    _icon.button.title = @"";
+    _hold.enabled = NO;
+    [self updateHome];
+    // Drain in capture order. Cancellation never invokes finish, paste or copy.
+    dispatch_async(_control, ^{
+      [self->_output setSampleBufferDelegate:nil queue:NULL];
+      dispatch_sync(self->_capture, ^{
+        self->_accepting = NO;
+      });
+      [self->_session stopRunning];
+      dispatch_async(self->_work, ^{
+        [self->_engine cancel];
+        dispatch_async(dispatch_get_main_queue(), ^{
+          [self ready:@""];
+        });
+      });
+    });
+}
 - (void)releasePress {
+    if (_state != Recording)
+        return;
     _released = clockSeconds();
+    [self resetShortcut];
     _state = Tail;
     _hold.enabled = NO;
     _status.stringValue = TV(@"Transcribing…");
@@ -1289,6 +1380,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 #endif
 - (void)applicationWillTerminate:(NSNotification *)notification {
     [_importProgress cancel];
+    [self resetShortcut];
     _binding.close();
     if (_handler)
         RemoveEventHandler(_handler);

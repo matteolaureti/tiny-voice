@@ -1,6 +1,6 @@
 // Included only in the isolated replay app. Exercise the real status menu
 // without registering a shortcut or touching the production preferences.
-- (void)checkStatusMenu {
+- (void)checkStatusMenuThen:(void (^)(void))resume {
     NSMenu *menu = _icon.menu;
     NSCAssert(NSApp.activationPolicy == NSApplicationActivationPolicyAccessory, @"Unexpected Dock icon");
     NSCAssert(menu && !_window.visible && !_setup, @"Expected a menu-only launch");
@@ -25,4 +25,52 @@
               @"Automatic installs must require automatic checks");
     NSCAssert(_checkUpdates.target == _updateController, @"Manual update route missing");
 #endif
+
+    // Exercise the controller without opening the microphone or posting real keys.
+    NSCAssert([NSUserDefaults.standardUserDefaults boolForKey:@"HandsFree"], @"Default should allow double taps");
+    NSInteger clipboard = NSPasteboard.generalPasteboard.changeCount;
+    _previousText = @"Before";
+    _text.string = @"Unfinished draft";
+    _source = 2;
+    _state = Recording;
+    ++_take;
+    [_overlay show];
+    _gesture.begin(clockSeconds(), true);
+    [self press:NO source:2];
+    NSCAssert(_gesture.waiting(), @"Short tap should arm the shortcut");
+    [self press:YES source:2];
+    [self press:NO source:2];
+    NSCAssert(_gesture.locked() && _state == Recording, @"Second release must not stop recording");
+    NSCAssert(![[_overlay valueForKey:@"panel"] ignoresMouseEvents], @"Missing floating controls");
+    EventRef escape = nullptr;
+    EventHotKeyID hotID = {'TbIt', 2};
+    OSStatus created = CreateEvent(nullptr, kEventClassKeyboard, kEventHotKeyPressed, GetCurrentEventTime(),
+                                   kEventAttributeNone, &escape);
+    NSCAssert(created == noErr, @"Could not create Escape event");
+    SetEventParameter(escape, kEventParamDirectObject, typeEventHotKeyID, sizeof(hotID), &hotID);
+    shortcut(nullptr, escape, (__bridge void *)self);
+    ReleaseEvent(escape);
+    NSCAssert(_state == Tail && !_gesture.locked(), @"Escape did not stop the gesture");
+    // Run after the cancellation has crossed the control and engine queues.
+    // The main queue must be free to deliver the final completion.
+    dispatch_async(_control, ^{
+      dispatch_async(self->_work, ^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+          NSCAssert(self->_state == Ready && [self->_text.string isEqual:@"Before"], @"Discard failed");
+          NSCAssert(NSPasteboard.generalPasteboard.changeCount == clipboard, @"Discard changed the clipboard");
+          NSCAssert([[self->_overlay valueForKey:@"panel"] ignoresMouseEvents], @"Overlay retained clicks");
+          self->_text.string = @"";
+          self->_copy.enabled = NO;
+          resume();
+        });
+      });
+    });
+}
+- (void)runReplayTests {
+    NSString *input = [NSUserDefaults.standardUserDefaults stringForKey:@"TestAudio"];
+    NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
+    if (input)
+        [self transcribeFile:[NSURL fileURLWithPath:input] using:nil];
+    else if (sample)
+        [self replay:[NSURL fileURLWithPath:sample]];
 }

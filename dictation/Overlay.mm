@@ -1,5 +1,6 @@
 #import "Overlay.h"
 #import "Design.h"
+#import "Strings.h"
 #include <cmath>
 
 @interface Meter : NSView
@@ -67,12 +68,25 @@
 }
 @end
 
+// A click on a floating control must leave the target text field focused.
+@interface OverlayButton : NSButton
+@end
+@implementation OverlayButton
+- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+    return YES;
+}
+@end
+
 @implementation VoiceOverlay {
     NSPanel *_panel;
     Meter *_meter;
     NSTextField *_caption;
     NSView *_bubble;
-    NSTimer *_timer;
+    NSTimer *_timer, *_clock;
+    NSTimeInterval _started;
+    NSView *_controls;
+    NSTextField *_elapsed;
+    NSButton *_stopButton, *_cancelButton;
     NSUInteger _generation;
 }
 - (instancetype)init {
@@ -94,6 +108,21 @@
                                     NSWindowCollectionBehaviorFullScreenAuxiliary |
                                     NSWindowCollectionBehaviorIgnoresCycle;
         _meter = [[Meter alloc] initWithFrame:NSMakeRect(108, 4, 144, 44)];
+        _controls = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 304, 44)];
+        _controls.hidden = YES;
+        NSImageView *lock = [NSImageView imageViewWithImage:voiceSymbol(@"lock.fill", 13)];
+        lock.contentTintColor = [NSColor colorWithSRGBRed:.46 green:.81 blue:1 alpha:1];
+        lock.frame = NSMakeRect(13, 12, 16, 20);
+        lock.accessibilityLabel = TV(@"Hands-free dictation");
+        [_controls addSubview:lock];
+        _elapsed = [NSTextField labelWithString:@"0:00"];
+        _elapsed.font = [NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightMedium];
+        _elapsed.textColor = NSColor.whiteColor;
+        _elapsed.frame = NSMakeRect(34, 13, 44, 18);
+        [_controls addSubview:_elapsed];
+        _cancelButton = [self control:@"xmark" title:TV(@"Cancel") x:226 action:@selector(discard:)];
+        _stopButton = [self control:@"stop.circle.fill" title:TV(@"Stop dictation") x:263 action:@selector(finish:)];
+        [_meter addSubview:_controls];
         _caption = [NSTextField labelWithString:@""];
         _caption.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
         _caption.textColor = NSColor.whiteColor;
@@ -113,7 +142,55 @@
     }
     return self;
 }
+- (NSButton *)control:(NSString *)symbol title:(NSString *)title x:(CGFloat)x action:(SEL)action {
+    NSButton *button = [[OverlayButton alloc] initWithFrame:NSMakeRect(x, 4, 36, 36)];
+    button.bordered = NO;
+    button.title = @"";
+    button.imagePosition = NSImageOnly;
+    BOOL stop = action == @selector(finish:);
+    button.image = voiceSymbol(symbol, stop ? 24 : 13);
+    button.contentTintColor = stop ? [NSColor colorWithSRGBRed:1 green:.42 blue:.43 alpha:1]
+                                   : [NSColor colorWithWhite:1 alpha:.86];
+    button.target = self;
+    button.action = action;
+    button.toolTip = button.accessibilityLabel = title;
+    [_controls addSubview:button];
+    return button;
+}
+- (void)finish:(id)sender {
+    if (_stop && !_controls.hidden)
+        _stop();
+}
+- (void)discard:(id)sender {
+    if (_cancel && !_controls.hidden)
+        _cancel();
+}
+- (void)updateTime {
+    int seconds = MAX(0, (int)(NSProcessInfo.processInfo.systemUptime - _started));
+    _elapsed.stringValue = [NSString stringWithFormat:@"%d:%02d", seconds / 60, seconds % 60];
+}
+- (void)lock {
+    _meter.frame = NSMakeRect(28, 4, 304, 44);
+    _controls.hidden = NO;
+    _panel.ignoresMouseEvents = NO;
+    [self updateTime];
+    [_clock invalidate];
+    __weak VoiceOverlay *weak = self;
+    _clock = [NSTimer timerWithTimeInterval:.25 repeats:YES block:^(NSTimer *) {
+      [weak updateTime];
+    }];
+    [NSRunLoop.mainRunLoop addTimer:_clock forMode:NSRunLoopCommonModes];
+}
+- (void)unlock {
+    [_clock invalidate];
+    _clock = nil;
+    _controls.hidden = YES;
+    _panel.ignoresMouseEvents = YES;
+    _meter.frame = NSMakeRect(108, 4, 144, 44);
+}
 - (void)show {
+    [self unlock];
+    _started = NSProcessInfo.processInfo.systemUptime;
     ++_generation;
     [_timer invalidate];
     NSScreen *screen = NSScreen.mainScreen;
@@ -168,10 +245,12 @@
     _bubble.hidden = NO;
 }
 - (void)processing {
+    [self unlock];
     _meter.processing = YES;
     [_meter animate];
 }
 - (void)end:(NSString *)message {
+    [self unlock];
     NSUInteger gen = _generation;
     if (message.length)
         [self caption:message];

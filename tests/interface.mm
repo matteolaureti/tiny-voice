@@ -5,6 +5,33 @@
 #import "../dictation/Strings.h"
 #import <ImageIO/ImageIO.h>
 #include <cassert>
+#include "../dictation/DictationGesture.h"
+
+static void checkGesture() {
+    using G = DictationGesture;
+    G gesture;
+    assert(gesture.edge(false, 0) == G::Ignore);
+    gesture.begin(1, true);
+    assert(gesture.edge(true, 1.1) == G::Ignore);
+    assert(gesture.edge(false, 1.3) == G::Finish); // A hold never waits for a second tap.
+    gesture.begin(2, false);
+    assert(gesture.edge(false, 2.04) == G::Finish);
+    gesture.begin(3, true);
+    assert(gesture.edge(false, 3.08) == G::Wait && gesture.waiting());
+    assert(gesture.edge(true, 3.40) == G::Finish);
+    gesture.begin(4, true);
+    assert(gesture.edge(false, 4.12) == G::Wait);
+    assert(gesture.edge(false, 4.14) == G::Ignore);
+    assert(gesture.edge(true, 4.39) == G::Lock && gesture.locked() && !gesture.waiting());
+    assert(gesture.edge(true, 4.41) == G::Ignore);
+    assert(gesture.edge(false, 4.53) == G::Ignore && gesture.locked());
+    assert(gesture.edge(true, 53) == G::Finish && !gesture.locked());
+    assert(gesture.edge(false, 53.1) == G::Ignore);
+    gesture.begin(54, true);
+    assert(gesture.edge(false, 54.1) == G::Wait);
+    gesture.reset();
+    assert(!gesture.waiting() && gesture.edge(true, 54.15) == G::Ignore);
+}
 @interface TestSetup : VoiceSetup
 @property BOOL permission;
 @end
@@ -157,8 +184,10 @@ int main() {
         [NSUserDefaults.standardUserDefaults registerDefaults:@{
             @"AutoCopy" : @YES,
             @"Live" : @YES,
+            @"HandsFree" : @YES,
             @"Insert" : @YES
         }];
+        checkGesture();
         checkShortcut();
         NSString *expected = [NSUserDefaults.standardUserDefaults stringForKey:@"Expected"];
         if (expected) {
@@ -183,6 +212,9 @@ int main() {
             settings.applyShortcut = setup.applyShortcut;
             settings.shortcutActive = YES;
             checkRecorder(settings);
+            window.contentView = settings;
+            snapshot(settings, [theme stringByAppendingString:@"-settings"]);
+            window.contentView = setup;
             NSPopUpButton *source = [NSPopUpButton new];
             source.enabled = NO;
             [setup updateLanguages:source canManage:YES status:TV(@"Download a language pack")];
@@ -268,7 +300,25 @@ int main() {
                                                 startingAtIndex:0]];
         assert(caption.stringValue.length < 110 && [caption.stringValue hasPrefix:@"…"]);
         snapshot(panel.contentView, @"VoiceLong");
+        __block int stops = 0, cancels = 0;
+        overlay.stop = ^{ ++stops; };
+        overlay.cancel = ^{ ++cancels; };
+        [overlay setValue:@(NSProcessInfo.processInfo.systemUptime - 83) forKey:@"started"];
+        [overlay lock];
+        assert(!panel.ignoresMouseEvents && !panel.canBecomeKeyWindow);
+        assert([[[overlay valueForKey:@"elapsed"] stringValue] isEqual:@"1:23"]);
+        [overlay caption:@""];
+        assert(![[overlay valueForKey:@"controls"] isHidden]);
+        [overlay caption:@"Let’s go over the notes from the meeting."];
+        snapshot(panel.contentView, @"HandsFree");
+        NSButton *stop = [overlay valueForKey:@"stopButton"];
+        NSButton *cancel = [overlay valueForKey:@"cancelButton"];
+        assert([stop acceptsFirstMouse:nil] && [cancel acceptsFirstMouse:nil]);
+        [stop performClick:nil];
+        [cancel performClick:nil];
+        assert(stops == 1 && cancels == 1);
         [overlay processing];
+        assert(panel.ignoresMouseEvents && ![overlay valueForKey:@"clock"]);
         for (int i = 0; i < 12; i++)
             [meter animate];
         assert(meter.processing);

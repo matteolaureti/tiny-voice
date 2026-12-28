@@ -173,29 +173,30 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
         _check.accessibilityLabel = _check.toolTip;
         [self refreshAccess];
     } else {
-        _shortcutHint = [self row:card y:186 icon:@"keyboard" title:TV(@"Shortcut") hint:@"…"];
-        _shortcutHint.frame = NSMakeRect(56, 167, 240, 18);
-        _record = [self button:@"" frame:NSMakeRect(294, 167, 144, 38) action:@selector(record:) in:card];
+        _shortcutHint = [self row:card y:191 icon:@"keyboard" title:TV(@"Shortcut") hint:@"…"];
+        _shortcutHint.frame = NSMakeRect(56, 172, 238, 18);
+        _record = [self button:@"" frame:NSMakeRect(294, 172, 144, 38) action:@selector(record:) in:card];
         _reset = [NSButton buttonWithImage:voiceSymbol(@"arrow.counterclockwise", 15)
                                     target:self
                                     action:@selector(reset:)];
-        _reset.frame = NSMakeRect(440, 168, 38, 36);
+        _reset.frame = NSMakeRect(440, 173, 38, 36);
         _reset.toolTip = TV(@"Reset shortcut");
         _reset.accessibilityLabel = _reset.toolTip;
         [card addSubview:_reset];
-        for (int i = 0; i < 3; i++) {
-            CGFloat y = 134 - 51 * i;
-            NSString *key = @[ @"AutoCopy", @"Insert", @"Live" ][i];
+        for (int i = 0; i < 4; i++) {
+            CGFloat y = 148 - 42 * i;
+            NSString *key = @[ @"AutoCopy", @"Insert", @"Live", @"HandsFree" ][i];
             NSString *name =
                 @[ TV(@"Copy to clipboard"), TV(@"Insert into the active app"),
-                   TV(@"Live transcription") ][i];
+                   TV(@"Live transcription"), TV(@"Hands-free dictation") ][i];
             NSString *hint = @[
                 TV(@"Each dictation replaces the clipboard contents."),
-                TV(@"Requires the shortcut and Accessibility access."), TV(@"Show a preview while you speak.")
+                TV(@"Requires the shortcut and Accessibility access."), TV(@"Show a preview while you speak."),
+                TV(@"Double-tap to start. Press once to finish.")
             ][i];
             NSTextField *detail = [self row:card
                                           y:y
-                                       icon:@[ @"doc.on.doc", @"text.cursor", @"captions.bubble" ][i]
+                                       icon:@[ @"doc.on.doc", @"text.cursor", @"captions.bubble", @"lock" ][i]
                                       title:name
                                        hint:hint];
             if (i == 1)

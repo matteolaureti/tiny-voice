@@ -2,7 +2,7 @@
 
 <h1 align="center">Offline Dictation for Mac with Tiny Voice</h1>
 
-<p align="center"><strong>Hold the keys, speak, then release to type.</strong><br>
+<p align="center"><strong>Hold to dictate or double-tap to go hands-free.</strong><br>
 Automatic language detection runs on your Mac. Choose from 75 languages and variants.</p>
 
 <p align="center"><a href="../../releases/download/v0.6.4/Tiny-Voice-0.6.4-arm64.zip"><strong>Download for Mac · 41.4 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.6.4/Tiny-Voice-0.6.4-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.6.4">Release notes</a><br>
@@ -139,6 +139,17 @@ transcribe a recording or open **Settings**. The gear in the main window
 also opens Settings directly. Go to **Language → Manage…** to add or remove
 language packs. Closing the window keeps the shortcut active. Choose
 **Quit Tiny Voice** to stop the app.
+
+### Dictate hands-free
+
+Double-tap your shortcut to keep listening after you let go. A lock and
+timer appear next to the waveform. Press the shortcut once more or click
+the red stop button to finish. Press **Esc** or click **×** to discard
+the recording and restore your previous transcript.
+
+Hands-free dictation is on by default. Turn it off in **Settings → Dictation**
+to use hold-to-talk only. A regular hold still finishes on release. Only
+a first tap of 220 ms or less waits up to 300 ms for a second press.
 
 ### Transcribe an audio file
 
