@@ -178,6 +178,50 @@ static void demo(VoiceOverlay *overlay, NSView *view, Meter *meter) {
     assert(CGImageDestinationFinalize(out));
     CFRelease(out);
 }
+static void checkWritingSystems() {
+    assert(([macWritingSystem(@"zh", @[@"en-US", @"zh-Hans-TW"], @"HK") isEqual:@"zh-Hans"]));
+    assert(([macWritingSystem(@"zh", @[@"zh-Hant-CN", @"zh-Hans"], @"CN") isEqual:@"zh-Hant"]));
+    assert([macWritingSystem(@"zh", @[@"zh_TW"], @"SG") isEqual:@"zh-Hant"]);
+    assert([macWritingSystem(@"zh", @[@"zh-CN"], @"TW") isEqual:@"zh-Hans"]);
+    for (NSString *region in @[@"TW", @"hk", @"MO"])
+        assert([macWritingSystem(@"zh", @[@"en-US"], region) isEqual:@"zh-Hant"]);
+    assert([macWritingSystem(@"zh", @[], nil) isEqual:@"zh-Hans"]);
+    assert([macWritingSystem(@"ja", @[@"ja-JP"], @"JP") isEqual:@"ja"]);
+    assert([macWritingSystem(@"uz", @[@"uz-Cyrl-UZ"], @"UZ") isEqual:@"uz-Cyrl"]);
+    assert([macWritingSystem(@"uz", @[], @"UZ") isEqual:@"uz-Latn"]);
+    assert([automaticWritingSystem(@"yue", NSUserDefaults.standardUserDefaults) isEqual:@"yue"]);
+}
+
+static void checkScriptMenu(TestSetup *settings) {
+    NSSegmentedControl *tabs = [settings valueForKey:@"tabs"];
+    tabs.selectedSegment = 0;
+    [tabs sendAction:tabs.action to:tabs.target];
+    NSPopUpButton *language = [settings valueForKey:@"scriptLanguage"];
+    NSPopUpButton *choice = [settings valueForKey:@"scriptChoice"];
+    assert(language.numberOfItems == 3 && choice.numberOfItems == 3);
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    [defaults setObject:@"ja" forKey:@"WritingSystem.zh"];
+    assert([automaticWritingSystem(@"zh-Hant", defaults)
+        isEqual:macWritingSystem(@"zh", NSLocale.preferredLanguages, NSLocale.currentLocale.countryCode)]);
+    [choice selectItemAtIndex:2];
+    [choice sendAction:choice.action to:choice.target];
+    assert([automaticWritingSystem(@"zh-Hans", defaults) isEqual:@"zh-Hant"]);
+    [language selectItemAtIndex:1];
+    [language sendAction:language.action to:language.target];
+    assert(choice.numberOfItems == 4);
+    [choice selectItemAtIndex:3];
+    [choice sendAction:choice.action to:choice.target];
+    assert([automaticWritingSystem(@"ja", defaults) isEqual:@"ja-Kana"]);
+    [choice selectItemAtIndex:0];
+    [choice sendAction:choice.action to:choice.target];
+    [language selectItemAtIndex:0];
+    [language sendAction:language.action to:language.target];
+    assert(choice.indexOfSelectedItem == 2);
+    [choice selectItemAtIndex:0];
+    [choice sendAction:choice.action to:choice.target];
+    assert(![defaults objectForKey:@"WritingSystem.zh"] && ![defaults objectForKey:@"WritingSystem.ja"]);
+}
+
 int main() {
     @autoreleasepool {
         [NSApplication sharedApplication];
@@ -187,6 +231,7 @@ int main() {
             @"HandsFree" : @YES,
             @"Insert" : @YES
         }];
+        checkWritingSystems();
         checkGesture();
         checkShortcut();
         NSString *expected = [NSUserDefaults.standardUserDefaults stringForKey:@"Expected"];
@@ -214,6 +259,8 @@ int main() {
             checkRecorder(settings);
             window.contentView = settings;
             snapshot(settings, [theme stringByAppendingString:@"-settings"]);
+            checkScriptMenu(settings);
+            snapshot(settings, [theme stringByAppendingString:@"-scripts"]);
             window.contentView = setup;
             NSPopUpButton *source = [NSPopUpButton new];
             source.enabled = NO;

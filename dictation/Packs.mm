@@ -3,6 +3,57 @@
 #include <CommonCrypto/CommonDigest.h>
 #include <zlib.h>
 
+NSArray<NSString *> *writingSystems(NSString *language) {
+    if ([language isEqual:@"zh"])
+        return @[@"zh-Hans", @"zh-Hant"];
+    if ([language isEqual:@"ja"])
+        return @[@"ja", @"ja-Hira", @"ja-Kana"];
+    if ([language isEqual:@"uz"])
+        return @[@"uz-Latn", @"uz-Cyrl", @"uz-Latin-Russian"];
+    return nil;
+}
+
+NSString *writingSystemTitle(NSString *code) {
+    if ([code isEqual:@"zh-Hans"]) return @"简体中文";
+    if ([code isEqual:@"zh-Hant"]) return @"繁體中文";
+    if ([code isEqual:@"ja"]) return @"日本語";
+    if ([code isEqual:@"ja-Hira"]) return @"ひらがな";
+    if ([code isEqual:@"ja-Kana"]) return @"カタカナ";
+    if ([code isEqual:@"uz-Latn"]) return @"Lotin";
+    if ([code isEqual:@"uz-Cyrl"]) return @"Кирилл";
+    if ([code isEqual:@"uz-Latin-Russian"]) return @"Lotin + Русский";
+    return nil;
+}
+
+NSString *macWritingSystem(NSString *language, NSArray<NSString *> *preferred, NSString *region) {
+    NSArray *options = writingSystems(language);
+    if (!options) return nil;
+    // The highest-priority matching language wins. An explicit script on
+    // that language takes precedence over its region and the Mac's region.
+    for (NSString *identifier in preferred) {
+        NSLocale *locale = [NSLocale localeWithLocaleIdentifier:identifier];
+        if (![locale.languageCode isEqual:language]) continue;
+        if (locale.scriptCode.length) {
+            NSString *choice = [NSString stringWithFormat:@"%@-%@", language, locale.scriptCode];
+            if ([options containsObject:choice]) return choice;
+        }
+        if (locale.countryCode.length) region = locale.countryCode;
+        break;
+    }
+    if ([language isEqual:@"zh"] && region.length && [@[@"TW", @"HK", @"MO"] containsObject:region.uppercaseString])
+        return @"zh-Hant";
+    return options.firstObject;
+}
+
+NSString *automaticWritingSystem(NSString *code, NSUserDefaults *defaults) {
+    NSString *base = [code componentsSeparatedByString:@"-"].firstObject;
+    NSArray *options = writingSystems(base);
+    if (!options) return code;
+    NSString *choice = [defaults stringForKey:[@"WritingSystem." stringByAppendingString:base]];
+    if (choice && [options containsObject:choice]) return choice;
+    return macWritingSystem(base, NSLocale.preferredLanguages, NSLocale.autoupdatingCurrentLocale.countryCode);
+}
+
 NSString *languageTitle(NSString *code) {
     if ([code isEqual:@"auto"])
         return TV(@"Automatic");
@@ -14,7 +65,7 @@ NSString *languageTitle(NSString *code) {
     NSString *name = [[ui localizedStringForLanguageCode:base] capitalizedStringWithLocale:ui] ?: base;
     if ([base isEqual:code])
         return name;
-    return [NSString stringWithFormat:@"%@ · %@", name, [code substringFromIndex:base.length + 1]];
+    return [NSString stringWithFormat:@"%@ · %@", name, writingSystemTitle(code) ?: [code substringFromIndex:base.length + 1]];
 }
 static BOOL matches(NSData *data, NSNumber *size, NSString *hash) {
     if (!data || data.length != size.unsignedLongLongValue || data.length > UINT32_MAX)

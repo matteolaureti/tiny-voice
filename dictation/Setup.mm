@@ -1,5 +1,6 @@
 #import "Setup.h"
 #import "Insertion.h"
+#import "Packs.h"
 #import "Strings.h"
 #import <AVFoundation/AVFoundation.h>
 
@@ -14,7 +15,7 @@
     NSSegmentedControl *_tabs;
     NSView *_body;
     NSButton *_next, *_back, *_mic, *_access, *_packs;
-    NSPopUpButton *_languages;
+    NSPopUpButton *_languages, *_scriptLanguage, *_scriptChoice;
     NSTextField *_detail, *_counter;
     __weak NSPopUpButton *_source;
     BOOL _canManage;
@@ -113,7 +114,7 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
     _counter.hidden = !_guide;
     _counter.stringValue = [NSString stringWithFormat:TV(@"Step %ld of 3"), _step + 1];
     _mic = _access = _packs = nil;
-    _languages = nil;
+    _languages = _scriptLanguage = _scriptChoice = nil;
     _detail = nil;
     if (_guide && _step != 2) {
         VoiceArt *art =
@@ -138,19 +139,40 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
         TV(@"Your voice is transcribed on this Mac."), TV(@"You can grant access later."),
         TV(@"Hold the shortcut while you speak.")
     ][_step];
-    if (_step != 2 || _guide)
+    if (_guide || _step == 1)
         line(_body, NSMakeRect(20, top - 16, 516, 21), subtitle, 14, YES).alignment = NSTextAlignmentCenter;
-    CGFloat h = _step == 2 ? 218 : _step == 1 ? 148 : 134;
+    CGFloat h = _step == 2 ? 218 : _step == 1 ? 148 : _guide ? 134 : 184;
     VoiceSurface *card = [[VoiceSurface alloc] initWithFrame:NSMakeRect(32, _step == 2 ? 78 : 84, 492, h)];
     card.card = YES;
     [_body addSubview:card];
     if (_step == 0) {
-        [self row:card y:99 icon:@"globe" title:TV(@"Language") hint:@""];
-        _languages = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(232, 82, 244, 34) pullsDown:NO];
+        CGFloat shift = _guide ? 0 : 50;
+        [self row:card y:99 + shift icon:@"globe" title:TV(@"Language") hint:@""];
+        _languages = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(232, 82 + shift, 244, 34) pullsDown:NO];
         _languages.target = self;
         _languages.action = @selector(change:);
         _languages.accessibilityLabel = TV(@"Dictation language");
         [card addSubview:_languages];
+        if (!_guide) {
+            NSTextField *hint = [self row:card y:91 icon:@"character.book.closed"
+                                    title:TV(@"Writing system") hint:TV(@"For automatic detection")];
+            hint.frame = NSMakeRect(56, 72, 179, 18);
+            _scriptLanguage = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(231, 73, 108, 34) pullsDown:NO];
+            _scriptChoice = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(344, 73, 132, 34) pullsDown:NO];
+            _scriptLanguage.accessibilityLabel = TV(@"Language");
+            _scriptChoice.accessibilityLabel = TV(@"Writing system");
+            _scriptChoice.accessibilityHelp = hint.stringValue;
+            for (NSString *code in @[@"zh", @"ja", @"uz"]) {
+                [_scriptLanguage addItemWithTitle:languageTitle(code)];
+                _scriptLanguage.lastItem.representedObject = code;
+            }
+            _scriptLanguage.target = _scriptChoice.target = self;
+            _scriptLanguage.action = @selector(refreshScripts:);
+            _scriptChoice.action = @selector(saveScript:);
+            [card addSubview:_scriptLanguage];
+            [card addSubview:_scriptChoice];
+            [self refreshScripts:nil];
+        }
         _detail = [self row:card y:36 icon:@"shippingbox" title:TV(@"Language packs") hint:TV(@"Loading…")];
         _packs = [self button:TV(@"Manage…")
                         frame:NSMakeRect(338, 17, 138, 38)
@@ -227,6 +249,32 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
     [v addSubview:image];
     line(v, NSMakeRect(56, y + (hint.length ? 0 : -10), 270, 20), title, 14, NO);
     return line(v, NSMakeRect(56, y - 19, (_step == 2 ? 355 : _step == 1 ? 249 : 270), 18), hint, 12, YES);
+}
+- (void)refreshScripts:(id)sender {
+    NSString *base = _scriptLanguage.selectedItem.representedObject;
+    if (!base) return;
+    NSArray *scripts = writingSystems(base);
+    NSString *system = macWritingSystem(base, NSLocale.preferredLanguages, NSLocale.autoupdatingCurrentLocale.countryCode);
+    NSString *key = [@"WritingSystem." stringByAppendingString:base];
+    NSString *choice = [NSUserDefaults.standardUserDefaults stringForKey:key];
+    [_scriptChoice removeAllItems];
+    [_scriptChoice addItemWithTitle:[@"Mac · " stringByAppendingString:writingSystemTitle(system)]];
+    for (NSString *script in scripts) {
+        [_scriptChoice addItemWithTitle:writingSystemTitle(script)];
+        _scriptChoice.lastItem.representedObject = script;
+    }
+    [_scriptChoice selectItemAtIndex:choice && [scripts containsObject:choice] ? 1 + [scripts indexOfObject:choice] : 0];
+    _scriptChoice.toolTip = _scriptChoice.title;
+}
+- (void)saveScript:(NSPopUpButton *)sender {
+    NSString *base = _scriptLanguage.selectedItem.representedObject;
+    NSString *key = [@"WritingSystem." stringByAppendingString:base];
+    NSString *script = sender.selectedItem.representedObject;
+    if (script && [writingSystems(base) containsObject:script])
+        [NSUserDefaults.standardUserDefaults setObject:script forKey:key];
+    else
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:key];
+    sender.toolTip = sender.title;
 }
 - (void)preference:(NSSwitch *)sender {
     [NSUserDefaults.standardUserDefaults setBool:sender.state == NSControlStateValueOn

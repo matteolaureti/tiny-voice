@@ -83,12 +83,16 @@ static NSString *preferredDraft(NSArray<NSString *> *codes) {
     _candidates = [ordered.array componentsJoinedByString:@","];
     _failure = nil;
 }
+- (NSString *)automaticCode:(NSString *)code {
+    NSString *preferred = automaticWritingSystem(code, NSUserDefaults.standardUserDefaults);
+    return _routes[preferred] && _routes[preferred] == _routes[code] ? preferred : code;
+}
 - (BOOL)prepare:(NSString *)language {
     _failure = nil;
     if ([language isEqual:@"auto"]) {
         if (_models || !_languages.count)
             return _models != nullptr;
-        language = preferredDraft(_languages);
+        language = [self automaticCode:preferredDraft(_languages)];
     }
     NSDictionary *pack = _routes[language];
     if (!pack) {
@@ -166,8 +170,8 @@ static NSString *preferredDraft(NSArray<NSString *> *codes) {
             NSString *guess = (_lastLanguage && _routes[_lastLanguage] == _active) ? _lastLanguage : nil;
             if (!guess)
                 guess = preferredDraft(_active[@"languages"]);
-            _draftLanguage = guess;
-            _draft = [[LiveDraft alloc] initWithModel:_models language:guess update:_preview];
+            _draftLanguage = [self automaticCode:guess];
+            _draft = [[LiveDraft alloc] initWithModel:_models language:_draftLanguage update:_preview];
         }
         _pending = [NSMutableData data];
         _nextCheck = 2 * 16000;
@@ -193,7 +197,7 @@ static NSString *preferredDraft(NSArray<NSString *> *codes) {
     }
     if (!status || (!final && n < 8 * 16000 && confidence < (n < 64000 ? 0.97f : 0.7f)))
         return;
-    if (![self startFile:@(code)])
+    if (![self startFile:[self automaticCode:@(code)]])
         return;
     NSData *prefix = _pending;
     _pending = nil;

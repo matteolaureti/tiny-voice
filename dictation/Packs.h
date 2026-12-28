@@ -1,5 +1,10 @@
 #import <Foundation/Foundation.h>
 
+// Only these packs offer multiple writing systems for the same spoken language.
+NSArray<NSString *> *writingSystems(NSString *language);
+NSString *macWritingSystem(NSString *language, NSArray<NSString *> *preferred, NSString *region);
+NSString *automaticWritingSystem(NSString *code, NSUserDefaults *defaults);
+NSString *writingSystemTitle(NSString *code);
 NSString *languageTitle(NSString *code);
 @interface Packs : NSObject
 @property(readonly) NSArray<NSDictionary *> *all;

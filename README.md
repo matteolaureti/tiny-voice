@@ -20,7 +20,10 @@ Click a text field in your editor, email or chat. Hold **Control + Option + D**
 and speak. Release the keys to insert the final text.
 
 - **Switch languages between messages.** Automatic detection picks from your
-  installed languages each time you dictate. You can also choose a language or script.
+  installed languages each time you dictate.
+- **Keep the script you use on your Mac.** Dictate Mandarin in Simplified
+  or Traditional Chinese. Set your [writing preferences](#mandarin-cantonese-japanese-and-korean)
+  once and leave language detection on.
 - **See what the app heard.** A floating caption follows your voice while
   you speak. Hide it in Settings if you prefer a clear screen.
 - **Choose where your words go.** Insert into the focused field, copy to the
@@ -86,6 +89,35 @@ We measured **106 MB** of memory with the installed app open.
 Short dictation replays peaked at **136–147 MB** in the test app.
 [Longer recordings and batch processing can use more](docs/BENCHMARKS.md).
 
+### Mandarin, Cantonese, Japanese and Korean
+
+| Language | Writing options | Download | On disk |
+| --- | --- | ---: | ---: |
+| 🇨🇳 🇹🇼 Mandarin | 简体中文 · 繁體中文 | 37.2 MB | 49.9 MB |
+| 🇭🇰 Cantonese | 粵語 · separate voice model | 39.7 MB | 44.4 MB |
+| 🇯🇵 Japanese | 日本語 · ひらがな · カタカナ | 38.8 MB | 43.3 MB |
+| 🇰🇷 Korean | 한글 | 37.8 MB | 42.2 MB |
+
+**One Mandarin download covers both scripts.** Say the same sentence and
+get 今天下午我们一起去图书馆吧。 or 今天下午我們一起去圖書館吧。
+
+With **Automatic** selected, Tiny Voice follows the first matching language
+in your Mac’s preferred languages. For Chinese, an explicit script wins.
+Otherwise it uses that language’s region, then the Mac’s region. Taiwan,
+Hong Kong and Macao default to Traditional. Other regions default to Simplified.
+
+In **Settings → Language → Writing system**, choose Chinese, Japanese or
+Uzbek and pick a script. Choose **Mac** to follow the system again. Japanese
+defaults to standard writing and Uzbek to Latin unless a supported script
+is specified. A manually selected dictation language always takes priority.
+
+**Mixing languages?** Tiny Voice selects one recognition language per recording.
+In a small synthetic test it kept “GitHub” and “Zoom” in Mandarin sentences,
+but missed “pull request” and “Python”. It often dropped Italian or Japanese
+when the speaker switched languages. For longer switches, start a new dictation.
+
+[Compare Tiny Voice and upstream TinyASR on 24 mixed clips](docs/MIXED_LANGUAGE.md)
+
 <details>
 <summary><strong>Explore all 75 languages and variants across 38 packs</strong></summary>
 
@@ -125,7 +157,7 @@ scripts and regional variants under their language names.
 
 The [pack catalog](dictation/packs.json) lists all 94 recognition codes,
 including Arabic varieties, Simplified and Traditional Chinese, Japanese
-scripts, and Latin and Cyrillic options for Serbian and Uzbek.
+scripts, and Latin and Cyrillic options for Uzbek.
 The app interface follows macOS in English, French, German, Italian,
 Portuguese or Spanish, with English as the fallback.
 
