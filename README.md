@@ -5,7 +5,7 @@
 <p align="center"><strong>Hold to dictate or double-tap to go hands-free.</strong><br>
 Automatic language detection runs on your Mac. Choose from 75 languages and variants.</p>
 
-<p align="center"><a href="../../releases/download/v0.7.0/Tiny-Voice-0.7.0-arm64.zip"><strong>Download for Mac · 41.5 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.7.0/Tiny-Voice-0.7.0-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.7.0">Release notes</a><br>
+<p align="center"><a href="../../releases/download/v0.7.1/Tiny-Voice-0.7.1-arm64.zip"><strong>Download for Mac · 41.5 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.7.1/Tiny-Voice-0.7.1-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.7.1">Release notes</a><br>
 Apple Silicon · macOS 15+ · Free and open source</p>
 
 | **76.7× real time** | **106 MB of RAM** | **82.6 MB on disk** |
