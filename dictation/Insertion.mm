@@ -13,13 +13,19 @@ static bool direct(AXUIElementRef el) {
     Boolean yes = false;
     return AXUIElementIsAttributeSettable(el, kAXSelectedTextAttribute, &yes) == kAXErrorSuccess && yes;
 }
-static id focused(pid_t pid) {
+static id focused(pid_t pid, float timeout = .15, AXError *failure = nullptr) {
     if (pid <= 0 || pid == getpid())
         return nil;
     AXUIElementRef app = AXUIElementCreateApplication(pid);
-    AXUIElementSetMessagingTimeout(app, .15);
-    id element = attribute(app, kAXFocusedUIElementAttribute);
+    AXUIElementSetMessagingTimeout(app, timeout);
+    CFTypeRef value = nullptr;
+    AXError status = AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute, &value);
     CFRelease(app);
+    if (failure)
+        *failure = status;
+    if (status != kAXErrorSuccess)
+        return nil;
+    id element = CFBridgingRelease(value);
     if (!element || CFGetTypeID((__bridge CFTypeRef)element) != AXUIElementGetTypeID())
         return nil;
     AXUIElementRef target = (__bridge AXUIElementRef)element;
@@ -98,7 +104,8 @@ static BOOL pastePlain(pid_t pid, id original, NSString *text, NSNumber *revisio
 @implementation Insertion {
     pid_t _pid;
     id _field;
-    BOOL _used;
+    BOOL _used, _pending;
+    dispatch_block_t _ready;
 }
 + (BOOL)trusted {
     return AXIsProcessTrusted();
@@ -110,9 +117,36 @@ static BOOL pastePlain(pid_t pid, id original, NSString *text, NSNumber *revisio
 + (instancetype)capture {
     Insertion *out = [Insertion new];
     out->_pid = NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
-    if ([self trusted])
-        out->_field = focused(out->_pid);
+    if (![self trusted])
+        return out;
+    AXError status = kAXErrorSuccess;
+    pid_t pid = out->_pid;
+    out->_field = focused(pid, .15, &status);
+    // Cold accessibility bridges can time out on first contact. Retry only
+    // this read, during dictation, without blocking shortcut releases.
+    if (status == kAXErrorCannotComplete &&
+        NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == pid) {
+        out->_pending = YES;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+          id field = focused(pid, 1.2);
+          dispatch_async(dispatch_get_main_queue(), ^{
+            if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == pid)
+                out->_field = field;
+            out->_pending = NO;
+            dispatch_block_t ready = out->_ready;
+            out->_ready = nil;
+            if (ready)
+                ready();
+          });
+        });
+    }
     return out;
+}
+- (void)whenReady:(dispatch_block_t)action {
+    if (_pending)
+        _ready = [action copy];
+    else
+        action();
 }
 + (NSNumber *)copyTranscript:(NSString *)text {
     if (!text.length)
@@ -139,7 +173,10 @@ static BOOL pastePlain(pid_t pid, id original, NSString *text, NSNumber *revisio
     if (!field || !CFEqual((__bridge CFTypeRef)field, (__bridge CFTypeRef)_field) ||
         NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != _pid)
         return TV(@"Field changed");
-    if (!direct((__bridge AXUIElementRef)field))
+    // Web editors can advertise a writable AXSelectedText without updating
+    // the editor's document model. Let the app handle Paste when we own the
+    // copied transcript. Never try both paths after dispatching a paste.
+    if (revision || !direct((__bridge AXUIElementRef)field))
         return pastePlain(_pid, field, text, revision) ? nil : TV(@"Use Copy for this field");
     AXError err = AXUIElementSetAttributeValue((__bridge AXUIElementRef)field, kAXSelectedTextAttribute,
                                                (__bridge CFStringRef)text);

@@ -1146,45 +1146,51 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       NSString *text = [self->_engine finish];
       BOOL bad = self->_invalid || self->_engine.failure || !self->_engine.samples;
       dispatch_async(dispatch_get_main_queue(), ^{
-        self->_text.string = bad ? @"" : text;
-        self->_copy.enabled = !bad && text.length;
-        double done = clockSeconds();
-        double elapsed = 1000 * (done - self->_released);
-        self->_latency.stringValue = [NSString stringWithFormat:@"%.0f ms", elapsed];
-        NSString *error = bad           ? (self->_engine.failure ?: TV(@"Audio unavailable"))
-                          : text.length ? nil
-                                        : TV(@"No speech detected");
-        if (!replay && !error) {
-            BOOL autoCopy = [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"];
-            NSNumber *revision = autoCopy ? [Insertion copyTranscript:text] : nil;
-            if (self->_source == 2 && self->_insertion)
-                error = [self->_insertion insert:text copiedRevision:revision];
-            if (autoCopy && !revision)
-                error = TV(@"Copy failed. Try again.");
-            else if (autoCopy && error)
-                error = [error stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
-        }
-        self->_insertion = nil;
-        if (self->_source == 2 || self->_testOutput)
-            [self->_overlay end:error];
-        NSString *lang = languageTitle(self->_engine.selected ?: @"auto");
-        if (!replay && [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"])
-            lang = [lang stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
-        [self ready:error ?: lang];
-        if (self->_testOutput) {
-            NSDictionary *summary = @{
-                @"ok" : @(!bad && text.length > 0),
-                @"key_ms" : @(elapsed),
-                @"after_ms" : @((done - end) * 1000),
-                @"language" : self->_engine.selected ?: @"",
-                @"languages" : self->_engine.languages,
-                @"partials" : @(self->_updates),
-                @"early" : @(self->_padded)
-            };
-            [[NSJSONSerialization dataWithJSONObject:summary options:0
-                                               error:nil] writeToFile:self->_testOutput atomically:YES];
-            [NSApp terminate:nil];
-        }
+        dispatch_block_t deliver = ^{
+          self->_text.string = bad ? @"" : text;
+          self->_copy.enabled = !bad && text.length;
+          double done = clockSeconds();
+          double elapsed = 1000 * (done - self->_released);
+          self->_latency.stringValue = [NSString stringWithFormat:@"%.0f ms", elapsed];
+          NSString *error = bad           ? (self->_engine.failure ?: TV(@"Audio unavailable"))
+                            : text.length ? nil
+                                          : TV(@"No speech detected");
+          if (!replay && !error) {
+              BOOL autoCopy = [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"];
+              NSNumber *revision = autoCopy ? [Insertion copyTranscript:text] : nil;
+              if (self->_source == 2 && self->_insertion)
+                  error = [self->_insertion insert:text copiedRevision:revision];
+              if (autoCopy && !revision)
+                  error = TV(@"Copy failed. Try again.");
+              else if (autoCopy && error)
+                  error = [error stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
+          }
+          self->_insertion = nil;
+          if (self->_source == 2 || self->_testOutput)
+              [self->_overlay end:error];
+          NSString *lang = languageTitle(self->_engine.selected ?: @"auto");
+          if (!replay && [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"])
+              lang = [lang stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
+          [self ready:error ?: lang];
+          if (self->_testOutput) {
+              NSDictionary *summary = @{
+                  @"ok" : @(!bad && text.length > 0),
+                  @"key_ms" : @(elapsed),
+                  @"after_ms" : @((done - end) * 1000),
+                  @"language" : self->_engine.selected ?: @"",
+                  @"languages" : self->_engine.languages,
+                  @"partials" : @(self->_updates),
+                  @"early" : @(self->_padded)
+              };
+              [[NSJSONSerialization dataWithJSONObject:summary options:0
+                                                 error:nil] writeToFile:self->_testOutput atomically:YES];
+              [NSApp terminate:nil];
+          }
+        };
+        if (!replay && !bad && text.length && self->_insertion)
+            [self->_insertion whenReady:deliver];
+        else
+            deliver();
       });
     });
 }

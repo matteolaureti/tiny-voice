@@ -181,6 +181,14 @@ A percentage appears when the decoder reports the duration.
 3. Choose a shortcut and try speaking for up to five minutes at a time.
    If a field rejects insertion or focus changes, use **Copy**.
 
+For automatic insertion, place the cursor in a text field and use the global
+shortcut. With **Copy to clipboard** and **Insert into the active app** on,
+Tiny Voice sends **⌘V** to the original app after checking the field and the
+clipboard revision. It never presses Return. If macOS shows access enabled
+but Tiny Voice reports it as denied after a development build, remove the
+old Tiny Voice entry under **Privacy & Security → Accessibility**, then add
+the signed app from **Applications** and enable it again.
+
 In **Settings → Dictation**, click the shortcut, hold **Control + Option**
 and release to save. To include a letter, press it before releasing the
 modifiers. Press **Esc** to cancel. Choose a different shortcut if you use
