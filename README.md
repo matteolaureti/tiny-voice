@@ -5,7 +5,7 @@
 <p align="center"><strong>Hold the keys, speak, then release to type.</strong><br>
 Automatic language detection runs on your Mac. Choose from 75 languages and variants.</p>
 
-<p align="center"><a href="../../releases/download/v0.6.3/Tiny-Voice-0.6.3-arm64.zip"><strong>Download for Mac · 41.4 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.6.3/Tiny-Voice-0.6.3-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.6.3">Release notes</a><br>
+<p align="center"><a href="../../releases/download/v0.6.4/Tiny-Voice-0.6.4-arm64.zip"><strong>Download for Mac · 41.4 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.6.4/Tiny-Voice-0.6.4-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.6.4">Release notes</a><br>
 Apple Silicon · macOS 15+ · Free and open source</p>
 
 | **76.7× real time** | **106 MB of RAM** | **82.6 MB on disk** |
