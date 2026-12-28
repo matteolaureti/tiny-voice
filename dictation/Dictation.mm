@@ -3,6 +3,7 @@
 #import "Engine.h"
 #import "AudioImport.h"
 #import "Insertion.h"
+#import "Library.h"
 #import "Overlay.h"
 #import "Setup.h"
 #import "Strings.h"
@@ -82,6 +83,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 #endif
     NSWindow *_window, *_sheet;
     NSPanel *_notices;
+    VoicePersonal *_personal;
+    VoiceLibrary *_library;
     VoiceSurface *_home;
     VoiceSetup *_setup;
     NSScrollView *_scroll;
@@ -122,7 +125,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     State _state;
     NSInteger _source;
     NSUInteger _take;
-    BOOL _invalid;
+    BOOL _invalid, _keepTake;
     double _released;
     NSString *_testOutput;
 }
@@ -142,6 +145,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     app.submenu = windowActions;
     NSMenuItem *edit = [bar addItemWithTitle:TV(@"Edit") action:nil keyEquivalent:@""];
     NSMenu *actions = [[NSMenu alloc] initWithTitle:TV(@"Edit")];
+    [actions addItemWithTitle:TV(@"Undo") action:@selector(undo:) keyEquivalent:@"z"];
+    [actions addItemWithTitle:TV(@"Redo") action:@selector(redo:) keyEquivalent:@"Z"];
+    [actions addItemWithTitle:TV(@"Cut") action:@selector(cut:) keyEquivalent:@"x"];
     [actions addItemWithTitle:TV(@"Copy") action:@selector(copy:) keyEquivalent:@"c"];
     [actions addItemWithTitle:TV(@"Paste") action:@selector(paste:) keyEquivalent:@"v"];
     [actions addItemWithTitle:TV(@"Select All") action:@selector(selectAll:) keyEquivalent:@"a"];
@@ -261,6 +267,15 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _getPacks.frame = _hold.frame;
     _getPacks.bezelColor = _hold.bezelColor;
     [v addSubview:_getPacks];
+    NSURL *root = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory
+                                                       inDomains:NSUserDomainMask].firstObject;
+#if TV_REPLAY_TEST
+    root = [NSURL fileURLWithPath:NSTemporaryDirectory()];
+    root = [root URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
+#endif
+    _personal = [[VoicePersonal alloc] initWithDirectory:[root URLByAppendingPathComponent:@"TinyVoce/Personal"]];
+    [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(wake:)
+                                                          name:NSWorkspaceDidWakeNotification object:nil];
     _icon = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
     _icon.button.image = [NSImage imageWithSystemSymbolName:@"waveform"
                                    accessibilityDescription:@"Tiny Voice"];
@@ -327,6 +342,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _open.target = self;
     _open.toolTip = TV(@"Choose an audio file to turn speech into text on this Mac.");
     [menu addItem:NSMenuItem.separatorItem];
+    NSMenuItem *dictionary = [menu addItemWithTitle:TV(@"Personal dictionary") action:@selector(library:) keyEquivalent:@""];
+    dictionary.target = self;
+    dictionary.image = voiceSymbol(@"character.book.closed", 14);
+    NSMenuItem *history = [menu addItemWithTitle:TV(@"History") action:@selector(library:) keyEquivalent:@""];
+    history.target = self;
+    history.tag = 1;
+    history.image = voiceSymbol(@"clock.arrow.circlepath", 14);
     _prefs = [menu addItemWithTitle:TV(@"Settings…") action:@selector(settings:) keyEquivalent:@","];
     _prefs.target = self;
     [menu addItem:NSMenuItem.separatorItem];
@@ -569,6 +591,19 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 - (NSString *)buttonTitle {
     return TV(@"Hold to dictate");
 }
+- (void)wake:(NSNotification *)note {
+    [_personal purge];
+}
+- (void)library:(id)sender {
+    [self openLibrary:[sender tag] == 1];
+}
+- (void)openLibrary:(BOOL)history {
+    [_setup cancelRecording];
+    if (!_library) _library = [[VoiceLibrary alloc] initWithStore:_personal];
+    [_library selectHistory:history];
+    [NSApp activate];
+    [_library showWindow:nil];
+}
 - (void)settings:(id)sender {
     if (_sheet || (!_setup && !_settings.enabled))
         return;
@@ -591,6 +626,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       if ([owner->_status.stringValue isEqual:TV(@"Shortcut unavailable")])
           owner->_status.stringValue = @"";
       return YES;
+    };
+    _setup.library = ^(BOOL history) {
+      [weak openLibrary:history];
     };
     _setup.manage = ^{
       [weak packSheet:nil];
@@ -960,6 +998,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             _escape = nullptr;
     }
     _source = source;
+    _keepTake = _personal.days > 0;
     _state = Recording;
     ++_take;
     NSUInteger token = _take;
@@ -1143,9 +1182,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 }
 - (void)finishAt:(double)end replay:(BOOL)replay {
     dispatch_async(_work, ^{
-      NSString *text = [self->_engine finish];
+      NSString *raw = [self->_engine finish];
       BOOL bad = self->_invalid || self->_engine.failure || !self->_engine.samples;
       dispatch_async(dispatch_get_main_queue(), ^{
+        NSString *text = bad ? @"" : [self->_personal correct:raw];
         dispatch_block_t deliver = ^{
           self->_text.string = bad ? @"" : text;
           self->_copy.enabled = !bad && text.length;
@@ -1160,6 +1200,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
               NSNumber *revision = autoCopy ? [Insertion copyTranscript:text] : nil;
               if (self->_source == 2 && self->_insertion)
                   error = [self->_insertion insert:text copiedRevision:revision];
+              if (self->_keepTake && ![self->_personal remember:text language:self->_engine.selected] && !error)
+                  error = TV(@"Could not update local data.");
               if (autoCopy && !revision)
                   error = TV(@"Copy failed. Try again.");
               else if (autoCopy && error)
@@ -1173,6 +1215,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
               lang = [lang stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
           [self ready:error ?: lang];
           if (self->_testOutput) {
+#if TV_REPLAY_TEST
+              if ([NSUserDefaults.standardUserDefaults stringForKey:@"TestAudio"]) {
+                  NSCAssert([text containsString:@"TestCity"], @"Final correction missing");
+                  NSCAssert(!self->_personal.entries.count, @"Replay added to history");
+                  NSCAssert([self->_personal retainDays:0] && [self->_personal saveRules:@[]], @"Test cleanup");
+              }
+#endif
               NSDictionary *summary = @{
                   @"ok" : @(!bad && text.length > 0),
                   @"key_ms" : @(elapsed),
@@ -1262,11 +1311,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 #if TV_REPLAY_TEST
         if (self->_testOutput) {
             NSCAssert(read && !failure && text.length && [selected isEqual:@"en"], @"Audio import failed");
-            NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
-            if (sample) {
-                [self replay:[NSURL fileURLWithPath:sample]];
-                return;
-            }
+            NSCAssert([self->_personal retainDays:1], @"Isolated history");
+            NSArray *rules = @[@{@"from":@"London", @"to":@"TestCity"}];
+            NSCAssert([self->_personal saveRules:rules], @"Isolated dictionary");
         }
 #endif
         if (job.cancelled) {
@@ -1296,11 +1343,19 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             [self ready:TV(@"No speech detected")];
         } else {
             // File imports stay in the window. Never paste into another app.
-            self->_text.string = text;
+            self->_text.string = [self->_personal correct:text];
             [self->_text scrollRangeToVisible:NSMakeRange(0, 0)];
             self->_copy.enabled = YES;
             [self ready:[NSString stringWithFormat:@"%@ · %@", languageTitle(selected ?: language),
                                                    url.lastPathComponent]];
+#if TV_REPLAY_TEST
+            if (self->_testOutput) {
+                NSCAssert([self->_text.string containsString:@"TestCity"], @"Import correction missing");
+                NSCAssert(!self->_personal.entries.count, @"Import added to history");
+                NSString *sample = [NSUserDefaults.standardUserDefaults stringForKey:@"TestWav"];
+                if (sample) [self replay:[NSURL fileURLWithPath:sample]];
+            }
+#endif
         }
       });
     });

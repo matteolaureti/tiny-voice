@@ -26,6 +26,12 @@
     NSCAssert(_checkUpdates.target == _updateController, @"Manual update route missing");
 #endif
 
+    for (NSString *title in @[TV(@"Personal dictionary"), TV(@"History")]) {
+        [menu performActionForItemAtIndex:[menu indexOfItemWithTitle:title]];
+        NSCAssert(_library.window.visible && [_library.window.title isEqual:title], @"Library menu route");
+        [_library.window performClose:nil];
+    }
+    NSCAssert(!_personal.days && !_personal.entries.count, @"History must be opt-in");
     // Exercise the controller without opening the microphone or posting real keys.
     NSCAssert([NSUserDefaults.standardUserDefaults boolForKey:@"HandsFree"], @"Default should allow double taps");
     NSInteger clipboard = NSPasteboard.generalPasteboard.changeCount;

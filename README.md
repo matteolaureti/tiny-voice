@@ -28,6 +28,10 @@ and speak. Release the keys to insert the final text.
   you speak. Hide it in Settings if you prefer a clear screen.
 - **Choose where your words go.** Insert into the focused field, copy to the
   clipboard or keep the transcript inside Tiny Voice. You can change the shortcut.
+- **Keep names and spellings consistent.** Add a correction such as
+  “git hub” → “GitHub” to your [personal dictionary](#personal-dictionary).
+- **Recover a recent dictation.** Turn on [local history](#local-history)
+  to search and copy a previous transcript.
 - **Work offline.** The four included languages are ready on first launch.
   You can dictate without an account or a connection.
 
@@ -183,6 +187,40 @@ Hands-free dictation is on by default. Turn it off in **Settings → Dictation**
 to use hold-to-talk only. A regular hold still finishes on release. Only
 a first tap of 220 ms or less waits up to 300 ms for a second press.
 
+### Personal dictionary
+
+In the waveform menu, choose **Personal dictionary**. Enter what the recognizer
+usually writes on the left and the spelling you want on the right, then click
+**Add**. Select a row to edit or remove it. You can also use the book icon
+in Settings.
+
+| Recognized text | Write as |
+| --- | --- |
+| git hub | GitHub |
+| tiny voice | Tiny Voice |
+| mac os | macOS |
+
+Corrections apply to final dictation and imported file text before copying or
+insertion. Live captions still show the recognizer’s draft. Entries work across
+languages and match whole words or phrases, ignoring case. The longest match
+wins and replacements run once. Spacing and punctuation can affect matching,
+especially in scripts without spaces. The dictionary supports up to 500 entries
+of 160 UTF-16 code units per field. It does not retrain the speech model.
+
+### Local history
+
+History starts **off**. Open **History** in the waveform menu or click the
+clock in Settings. Choose **1, 7 or 30 days** to keep up to 100 completed
+microphone dictations. Search the text, select a result to read it, then
+choose **Copy** or **Remove**. **Clear all** keeps your duration setting.
+Turning history off deletes saved entries after confirmation.
+
+History stores the final corrected text, language and time on this Mac.
+It excludes audio, drafts, cancelled dictations and imported files. Tiny Voice
+expires entries while running and checks again on launch and wake. If the
+app is closed at expiry, cleanup runs on the next launch. Clearing history
+leaves the current window and system clipboard unchanged.
+
 ### Transcribe an audio file
 
 Choose **Transcribe Audio File…** in the waveform menu, click the document
@@ -256,6 +294,10 @@ earlier builds. The compressed starter copy stays inside the signed app.
 - The app processes microphone audio in memory. It has no analytics, account
   system, transcription service or saved audio history. Model requests expose
   the requested pack and normal network metadata to GitHub.
+- Personal dictionary and optional history files live in
+  `~/Library/Application Support/TinyVoce/Personal/`. The directory is marked
+  for exclusion from backups. Files have owner-only permissions and no
+  additional app-level encryption. Software running as your user could read them.
 - **Auto-copy is on by default.** Clipboard managers and Universal Clipboard
   may retain or sync the text. Insertion can also temporarily use the clipboard
   for a paste fallback. Disable both behaviors to keep results in the app.

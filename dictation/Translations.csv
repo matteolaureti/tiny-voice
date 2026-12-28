@@ -151,3 +151,32 @@ Hands-free dictation|Dettatura a mani libere|Dictado manos libres|Dictée mains 
 Double-tap to start. Press once to finish.|Premi due volte per iniziare, una per finire.|Pulsa dos veces para empezar y una para terminar.|Appuyez deux fois pour démarrer, une fois pour finir.|Zweimal drücken zum Starten, einmal zum Beenden.|Prima duas vezes para começar e uma para terminar.
 Writing system|Scrittura|Escritura|Écriture|Schriftsystem|Escrita
 For automatic detection|Con lingua automatica|Con detección automática|En mode automatique|Bei automatischer Erkennung|Na deteção automática
+Personal dictionary|Dizionario personale|Diccionario personal|Dictionnaire personnel|Persönliches Wörterbuch|Dicionário pessoal
+History|Cronologia|Historial|Historique|Verlauf|Histórico
+Keep dictations on this Mac|Conserva i dettati su questo Mac|Guardar dictados en este Mac|Conserver les dictées sur ce Mac|Diktate auf diesem Mac aufbewahren|Guardar ditados neste Mac
+Off|Disattivata|Desactivado|Désactivé|Aus|Desativado
+1 day|1 giorno|1 día|1 jour|1 Tag|1 dia
+7 days|7 giorni|7 días|7 jours|7 Tage|7 dias
+30 days|30 giorni|30 días|30 jours|30 Tage|30 dias
+Clear all|Cancella tutto|Borrar todo|Tout effacer|Alle löschen|Limpar tudo
+Last 100 microphone transcripts only. No audio or imported files.|Solo gli ultimi 100 dettati al microfono. Audio e file importati esclusi.|Solo los últimos 100 dictados. Se excluyen el audio y los archivos importados.|Les 100 dernières dictées au micro. Audio et fichiers importés exclus.|Nur die letzten 100 Mikrofon-Diktate. Keine Audiodaten oder importierten Dateien.|Apenas os últimos 100 ditados. Áudio e ficheiros importados excluídos.
+Search dictations|Cerca nei dettati|Buscar dictados|Rechercher une dictée|Diktate durchsuchen|Pesquisar ditados
+Recognized text|Testo riconosciuto|Texto reconocido|Texte reconnu|Erkannter Text|Texto reconhecido
+Write as|Scrivi come|Escribir como|Écrire sous la forme|Schreiben als|Escrever como
+Replaces whole words in final dictations and imported transcripts.|Sostituisce parole intere nel testo finale dei dettati e dei file importati.|Sustituye palabras completas en el texto final de dictados y archivos importados.|Remplace des mots entiers dans le texte final des dictées et des fichiers importés.|Ersetzt ganze Wörter im fertigen Text von Diktaten und importierten Dateien.|Substitui palavras inteiras no texto final dos ditados e ficheiros importados.
+Add|Aggiungi|Añadir|Ajouter|Hinzufügen|Adicionar
+Save|Salva|Guardar|Enregistrer|Speichern|Guardar
+Choose a duration to enable history.|Scegli una durata per attivare la cronologia.|Elige una duración para activar el historial.|Choisissez une durée pour activer l’historique.|Wähle eine Dauer, um den Verlauf zu aktivieren.|Escolha uma duração para ativar o histórico.
+No results|Nessun risultato|Sin resultados|Aucun résultat|Keine Ergebnisse|Sem resultados
+No dictations yet|Ancora nessun dettato|Aún no hay dictados|Aucune dictée pour le moment|Noch keine Diktate|Ainda não há ditados
+Add a spelling above. Select a row to edit it.|Aggiungi una voce qui sopra. Seleziona una riga per modificarla.|Añade una entrada arriba. Selecciona una fila para editarla.|Ajoutez une entrée ci-dessus. Sélectionnez une ligne pour la modifier.|Füge oben einen Eintrag hinzu. Wähle eine Zeile zum Bearbeiten aus.|Adicione uma entrada acima. Selecione uma linha para a editar.
+Could not read local data.|Impossibile leggere i dati locali.|No se han podido leer los datos locales.|Lecture des données locales impossible.|Lokale Daten konnten nicht gelesen werden.|Não foi possível ler os dados locais.
+Check for duplicates or long entries. Could not save.|Salvataggio non riuscito. Controlla se ci sono duplicati o voci troppo lunghe.|No se pudo guardar. Comprueba si hay duplicados o entradas largas.|Échec de l’enregistrement. Vérifiez les doublons et la longueur des entrées.|Speichern fehlgeschlagen. Prüfe doppelte oder zu lange Einträge.|Falha ao guardar. Verifique se há duplicados ou entradas longas.
+Could not update local data.|Impossibile aggiornare i dati locali.|No se pudieron actualizar los datos locales.|Mise à jour des données locales impossible.|Lokale Daten konnten nicht aktualisiert werden.|Não foi possível atualizar os dados locais.
+Remove this entry?|Rimuovere questa voce?|¿Eliminar esta entrada?|Supprimer cette entrée ?|Diesen Eintrag entfernen?|Remover esta entrada?
+Delete all saved dictations?|Eliminare tutti i dettati salvati?|¿Eliminar todos los dictados guardados?|Supprimer toutes les dictées enregistrées ?|Alle gespeicherten Diktate löschen?|Apagar todos os ditados guardados?
+Delete dictations older than this limit?|Eliminare i dettati precedenti a questo limite?|¿Eliminar los dictados anteriores a este límite?|Supprimer les dictées plus anciennes ?|Ältere Diktate löschen?|Apagar ditados anteriores a este limite?
+Turn off history and delete all dictations?|Disattivare la cronologia ed eliminare tutti i dettati?|¿Desactivar el historial y eliminar todos los dictados?|Désactiver l’historique et supprimer toutes les dictées ?|Verlauf deaktivieren und alle Diktate löschen?|Desativar o histórico e apagar todos os ditados?
+Undo|Annulla modifica|Deshacer|Annuler la modification|Widerrufen|Desfazer
+Redo|Ripristina|Rehacer|Rétablir|Wiederholen|Refazer
+Cut|Taglia|Cortar|Couper|Ausschneiden|Cortar

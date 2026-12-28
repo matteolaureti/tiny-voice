@@ -8,6 +8,7 @@
 - (void)cancelRecording;
 @property(copy) void (^complete)(void);
 @property(copy) void (^manage)(void);
+@property(copy) void (^library)(BOOL history);
 @property(copy) void (^language)(NSInteger index);
 - (instancetype)initWithFrame:(NSRect)frame guide:(BOOL)guide;
 - (void)updateLanguages:(NSPopUpButton *)source canManage:(BOOL)manage status:(NSString *)status;

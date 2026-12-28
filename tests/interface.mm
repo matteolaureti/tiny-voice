@@ -2,6 +2,7 @@
 #import "../dictation/Overlay.mm"
 #import "../dictation/Packs.h"
 #import "../dictation/Setup.h"
+#import "../dictation/Library.h"
 #import "../dictation/Strings.h"
 #import <ImageIO/ImageIO.h>
 #include <cassert>
@@ -146,6 +147,50 @@ static void snapshot(NSView *view, NSString *name) {
     assert([[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path
                                                                                      atomically:YES]);
 }
+static void checkLibrary(NSString *theme) {
+    NSURL *dir = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
+    VoicePersonal *store = [[VoicePersonal alloc] initWithDirectory:dir];
+    VoiceLibrary *library = [[VoiceLibrary alloc] initWithStore:store];
+    library.window.appearance = [NSAppearance appearanceNamed:theme];
+    [library selectHistory:NO];
+    NSTextField *from = [library valueForKey:@"from"];
+    NSTextField *to = [library valueForKey:@"to"];
+    NSButton *save = [library valueForKey:@"save"];
+    for (NSArray *pair in @[@[@"git hub",@"GitHub"], @[@"tiny voice",@"Tiny Voice"], @[@"open ai",@"OpenAI"]]) {
+        from.stringValue = pair[0];
+        to.stringValue = pair[1];
+        [save sendAction:save.action to:save.target];
+    }
+    assert(store.rules.count == 3);
+    NSTableView *table = [library valueForKey:@"table"];
+    [table selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
+    assert([to.stringValue isEqual:@"Tiny Voice"]);
+    from.stringValue = @"tiny voices";
+    [save sendAction:save.action to:save.target];
+    assert(store.rules.count == 3 && [[store correct:@"tiny voices"] isEqual:@"Tiny Voice"]);
+    snapshot(library.window.contentView,[theme stringByAppendingString:@"-dictionary"]);
+    [library selectHistory:YES];
+    NSPopUpButton *retention = [library valueForKey:@"retention"];
+    assert(retention.indexOfSelectedItem==0);
+    [retention selectItemAtIndex:2];
+    [retention sendAction:retention.action to:retention.target];
+    assert(store.days==7);
+    [store remember:@"Send the new design to the team." language:@"en"];
+    [store remember:@"The latest version of Tiny Voice is available on GitHub." language:@"en"];
+    assert([[library valueForKey:@"rows"] count]==2);
+    snapshot(library.window.contentView,[theme stringByAppendingString:@"-history"]);
+    NSSearchField *search = [library valueForKey:@"search"];
+    search.stringValue = @"design";
+    [search.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:search]];
+    assert([[library valueForKey:@"rows"] count]==1);
+    NSTextView *preview = [library valueForKey:@"preview"];
+    assert([preview.string containsString:@"design"]);
+    [library.window close];
+    [library selectHistory:YES];
+    assert([[library valueForKey:@"rows"] count]==2);
+    [library.window close];
+    assert([NSFileManager.defaultManager removeItemAtURL:dir error:nil]);
+}
 static void demo(VoiceOverlay *overlay, NSView *view, Meter *meter) {
     NSURL *file = [NSURL fileURLWithPath:@".build/VoiceDemo.gif"];
     CGImageDestinationRef out =
@@ -257,6 +302,7 @@ int main() {
             settings.applyShortcut = setup.applyShortcut;
             settings.shortcutActive = YES;
             checkRecorder(settings);
+            checkLibrary(theme);
             window.contentView = settings;
             snapshot(settings, [theme stringByAppendingString:@"-settings"]);
             checkScriptMenu(settings);

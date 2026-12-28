@@ -96,6 +96,9 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
     [self.window recalculateKeyViewLoop];
     [self.window makeFirstResponder:_guide ? (NSView *)_next : _tabs];
 }
+- (void)openLibrary:(NSButton *)sender {
+    if (self.library) self.library(sender.tag == 1);
+}
 - (void)render {
     [self cancelRecording];
     [_poll invalidate];
@@ -105,6 +108,19 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
     _record = _reset = _check = nil;
     _shortcutHint = _micStatus = _axStatus = _permissionHelp = _insertHint = nil;
     _body.subviews = @[];
+    if (!_guide) {
+        for (NSInteger i = 0; i < 2; ++i) {
+            NSString *title = i ? TV(@"History") : TV(@"Personal dictionary");
+            NSButton *button = [NSButton buttonWithImage:voiceSymbol(i ? @"clock.arrow.circlepath" : @"character.book.closed", 17)
+                                                 target:self action:@selector(openLibrary:)];
+            button.frame = NSMakeRect(32 + 44*i, 26, 40, 36);
+            button.bezelStyle = NSBezelStyleAccessoryBarAction;
+            button.accessibilityLabel = button.toolTip = title;
+            button.contentTintColor = voiceBlue();
+            button.tag = i;
+            [_body addSubview:button];
+        }
+    }
     _tabs.hidden = _guide;
     _tabs.selectedSegment = _step;
     _next.bezelColor = [NSColor colorWithSRGBRed:.07 green:.34 blue:.8 alpha:1];

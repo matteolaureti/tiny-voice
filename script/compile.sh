@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 make runtime
 more=()
-if [[ "$1" == Dictation ]]; then more=(-framework AudioToolbox -framework UniformTypeIdentifiers dictation/AudioImport.mm dictation/Shortcut.mm dictation/Design.mm dictation/Setup.mm dictation/Overlay.mm dictation/Insertion.mm); fi
+if [[ "$1" == Dictation ]]; then more=(-framework AudioToolbox -framework UniformTypeIdentifiers dictation/Personal.mm dictation/Library.mm dictation/AudioImport.mm dictation/Shortcut.mm dictation/Design.mm dictation/Setup.mm dictation/Overlay.mm dictation/Insertion.mm); fi
 if [[ "${TV_SPARKLE:-0}" == 1 && "$1" == Dictation ]]; then
     more+=(-DTV_SPARKLE=1 -F.build/sparkle -framework Sparkle -Wl,-rpath,@executable_path/../Frameworks)
 fi
