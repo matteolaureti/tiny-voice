@@ -15,6 +15,8 @@
 @end
 @interface VoiceSetup (Test)
 - (void)apply:(VoiceShortcut)choice;
+- (void)record:(id)sender;
+- (NSEvent *)captureKey:(NSEvent *)event;
 @end
 static void checkLabels(NSView *view) {
     for (NSView *child in view.subviews) {
@@ -43,7 +45,66 @@ static void checkShortcut() {
     assert(changed.valid() && changed.keys().count == 4);
     changed.save(defaults);
     assert(VoiceShortcut::read(defaults) == changed);
+    VoiceShortcut pair{VoiceShortcut::modifiersOnly, controlKey | optionKey};
+    assert(pair.valid() && [pair.title() isEqual:@"⌃ ⌥"]);
+    assert((!VoiceShortcut{VoiceShortcut::modifiersOnly, controlKey}.valid()));
+    assert((!VoiceShortcut{VoiceShortcut::modifiersOnly, 0}.valid()));
+    assert((VoiceShortcut{kVK_LeftArrow, controlKey | optionKey}.valid()));
+    pair.save(defaults);
+    assert(VoiceShortcut::read(defaults) == pair);
+    const UInt32 modifiers[] = {controlKey, optionKey};
+    for (UInt32 first : modifiers) {
+        VoiceModifierHold hold{pair.mods, 0};
+        assert(!hold.update(first));
+        assert(hold.update(pair.mods));
+        assert(hold.update(pair.mods | shiftKey));
+        assert(hold.update(pair.mods));
+        assert(!hold.update(first));
+        assert(!hold.update(0));
+        assert(!hold.update(pair.mods | cmdKey));
+        assert(!hold.update(pair.mods));
+        assert(!hold.update(0));
+        assert(hold.update(pair.mods));
+        assert(!hold.update(0));
+    }
     [defaults removePersistentDomainForName:domain];
+}
+// Feed the same AppKit events as the local monitor, without posting system events.
+static void checkRecorder(VoiceSetup *setup) {
+    auto send = [&](NSEventType type, unsigned short key, NSEventModifierFlags flags) {
+        NSEvent *event = [NSEvent keyEventWithType:type location:NSZeroPoint modifierFlags:flags
+                                         timestamp:0 windowNumber:0 context:nil characters:@""
+                       charactersIgnoringModifiers:@"" isARepeat:NO keyCode:key];
+        [setup captureKey:event];
+    };
+    auto ctrl = NSEventModifierFlagControl;
+    auto opt = NSEventModifierFlagOption;
+    VoiceShortcut original = setup.shortcut;
+    VoiceShortcut pair{VoiceShortcut::modifiersOnly, controlKey | optionKey};
+    NSButton *button = [setup valueForKey:@"record"];
+    [button sendAction:button.action to:button.target];
+    send(NSEventTypeFlagsChanged, kVK_Control, ctrl);
+    assert([button.title isEqual:@"⌃"]);
+    send(NSEventTypeFlagsChanged, kVK_Option, ctrl | opt);
+    assert([button.title isEqual:pair.title()] && setup.shortcut == original);
+    checkLabels(setup);
+    send(NSEventTypeFlagsChanged, kVK_Control, opt);
+    assert(setup.shortcut == pair && ![setup valueForKey:@"monitor"]);
+    [setup record:nil];
+    send(NSEventTypeFlagsChanged, kVK_RightOption, opt);
+    send(NSEventTypeFlagsChanged, kVK_RightControl, ctrl | opt);
+    send(NSEventTypeKeyDown, kVK_ANSI_B, ctrl | opt);
+    VoiceShortcut triple{kVK_ANSI_B, controlKey | optionKey};
+    assert(setup.shortcut == triple);
+    [setup record:nil];
+    send(NSEventTypeFlagsChanged, kVK_RightOption, opt);
+    send(NSEventTypeFlagsChanged, kVK_RightControl, ctrl | opt);
+    send(NSEventTypeKeyDown, kVK_Escape, ctrl | opt);
+    assert(setup.shortcut == triple && ![setup valueForKey:@"monitor"]);
+    [setup record:nil];
+    send(NSEventTypeKeyDown, kVK_F12, 0);
+    assert((setup.shortcut == VoiceShortcut{kVK_F12, 0}));
+    [setup apply:original];
 }
 static void snapshot(NSView *view, NSString *name) {
     [view layoutSubtreeIfNeeded];
@@ -118,6 +179,10 @@ int main() {
               return choice.key != kVK_ANSI_C;
             };
             window.contentView = setup;
+            TestSetup *settings = [[TestSetup alloc] initWithFrame:bounds guide:NO];
+            settings.applyShortcut = setup.applyShortcut;
+            settings.shortcutActive = YES;
+            checkRecorder(settings);
             NSPopUpButton *source = [NSPopUpButton new];
             source.enabled = NO;
             [setup updateLanguages:source canManage:YES status:TV(@"Download a language pack")];
@@ -159,6 +224,7 @@ int main() {
                 }
                 if (page == 2) {
                     assert(![setup valueForKey:@"check"]);
+                    checkRecorder(setup);
                     VoiceShortcut previous = setup.shortcut;
                     [setup apply:VoiceShortcut{kVK_ANSI_C, optionKey | controlKey}];
                     assert(setup.shortcut == previous);

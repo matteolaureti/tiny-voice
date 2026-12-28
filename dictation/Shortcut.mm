@@ -14,10 +14,24 @@ static NSString *keyName(UInt32 code) {
         return @"␣";
     if (NSString *f = functionKey(code))
         return f;
+    switch (code) {
+        case kVK_LeftArrow: return @"←";
+        case kVK_RightArrow: return @"→";
+        case kVK_UpArrow: return @"↑";
+        case kVK_DownArrow: return @"↓";
+        case kVK_Delete: return @"⌫";
+        case kVK_ForwardDelete: return @"⌦";
+        case kVK_Return: return @"↩";
+        case kVK_Home: return @"↖";
+        case kVK_End: return @"↘";
+        case kVK_PageUp: return @"⇞";
+        case kVK_PageDown: return @"⇟";
+        case kVK_ANSI_KeypadEnter: return @"⌤";
+    }
     if (code > kVK_ANSI_Period && code != kVK_ANSI_Slash && code != kVK_ANSI_N && code != kVK_ANSI_M &&
         code != kVK_ANSI_Grave)
         return nil;
-    if (code == kVK_Return || code == kVK_Tab)
+    if (code == kVK_Tab)
         return nil;
     TISInputSourceRef layout = TISCopyCurrentKeyboardLayoutInputSource();
     if (!layout)
@@ -40,6 +54,8 @@ static NSString *keyName(UInt32 code) {
 bool VoiceShortcut::valid() const {
     if (mods & ~(shiftKey | cmdKey | controlKey | optionKey))
         return false;
+    if (key == modifiersOnly)
+        return (mods & (mods - 1)) != 0; // At least two distinct modifiers.
     if (functionKey(key))
         return true;
     if (!(mods & (controlKey | optionKey | cmdKey)) || mods == cmdKey)
@@ -58,17 +74,21 @@ VoiceShortcut VoiceShortcut::read(NSUserDefaults *defaults) {
 void VoiceShortcut::save(NSUserDefaults *defaults) const {
     [defaults setObject:@{@"key" : @(key), @"mods" : @(mods)} forKey:@"VoiceShortcut"];
 }
-VoiceShortcut VoiceShortcut::fromEvent(NSEvent *event) {
+static UInt32 carbonFlags(NSEventModifierFlags modifiers) {
     UInt32 flags = 0;
-    if (event.modifierFlags & NSEventModifierFlagControl)
+    if (modifiers & NSEventModifierFlagControl)
         flags |= controlKey;
-    if (event.modifierFlags & NSEventModifierFlagOption)
+    if (modifiers & NSEventModifierFlagOption)
         flags |= optionKey;
-    if (event.modifierFlags & NSEventModifierFlagShift)
+    if (modifiers & NSEventModifierFlagShift)
         flags |= shiftKey;
-    if (event.modifierFlags & NSEventModifierFlagCommand)
+    if (modifiers & NSEventModifierFlagCommand)
         flags |= cmdKey;
-    return {event.keyCode, flags};
+    return flags;
+}
+VoiceShortcut VoiceShortcut::fromEvent(NSEvent *event) {
+    return {event.type == NSEventTypeFlagsChanged ? modifiersOnly : event.keyCode,
+            carbonFlags(event.modifierFlags)};
 }
 NSArray<NSString *> *VoiceShortcut::keys() const {
     NSMutableArray *out = [NSMutableArray array];
@@ -80,31 +100,92 @@ NSArray<NSString *> *VoiceShortcut::keys() const {
         [out addObject:@"⇧"];
     if (mods & cmdKey)
         [out addObject:@"⌘"];
-    [out addObject:keyName(key) ?: @"?"];
+    if (key != modifiersOnly)
+        [out addObject:keyName(key) ?: @"?"];
     return out;
 }
 NSString *VoiceShortcut::title() const { return [keys() componentsJoinedByString:@" "]; }
+// Carbon hot keys require a physical key. For modifier-only shortcuts observe
+// just the four modifier bits, never the keys typed in other applications.
+@interface VoiceModifierMonitor : NSObject
+- (instancetype)initWithFlags:(UInt32)flags action:(void (^)(BOOL))action;
+@end
+
+@implementation VoiceModifierMonitor {
+    VoiceModifierHold _hold;
+    void (^_action)(BOOL);
+    id _local, _global;
+    NSTimer *_timer;
+}
+- (void)update:(NSEventModifierFlags)flags {
+    bool wasDown = _hold.down;
+    if (_hold.update(carbonFlags(flags)) != wasDown)
+        _action(_hold.down);
+}
+- (instancetype)initWithFlags:(UInt32)flags action:(void (^)(BOOL))action {
+    if ((self = [super init])) {
+        _hold = {flags, carbonFlags(NSEvent.modifierFlags)};
+        _action = [action copy];
+        __weak VoiceModifierMonitor *weak = self;
+        _local = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged
+                                                      handler:^NSEvent *(NSEvent *event) {
+          [weak update:event.modifierFlags];
+          return event;
+        }];
+        if (AXIsProcessTrusted()) {
+            _global = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged
+                                                             handler:^(NSEvent *event) {
+              [weak update:event.modifierFlags];
+            }];
+        }
+        // Reconcile missed releases, including focus changes. Without Accessibility
+        // access the current modifier state also works outside Tiny Voice.
+        _timer = [NSTimer timerWithTimeInterval:_global ? 0.25 : 0.025 repeats:YES block:^(NSTimer *) {
+          [weak update:NSEvent.modifierFlags];
+        }];
+        [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
+    }
+    return self;
+}
+- (void)dealloc {
+    [_timer invalidate];
+    if (_local)
+        [NSEvent removeMonitor:_local];
+    if (_global)
+        [NSEvent removeMonitor:_global];
+}
+@end
+
 bool VoiceBinding::bind(VoiceShortcut candidate) {
     if (!candidate.valid())
         return false;
-    if (hot && candidate == selected)
+    if (active() && candidate == selected)
         return true;
-    EventHotKeyRef next = nullptr;
-    if (!hot)
+    if (!active())
         selected = candidate;
-    if (RegisterEventHotKey(candidate.key, candidate.mods, {'TbIt', 1}, GetApplicationEventTarget(),
-                            kEventHotKeyExclusive, &next) != noErr)
+    EventHotKeyRef next = nullptr;
+    VoiceModifierMonitor *nextMonitor = nil;
+    if (candidate.key == VoiceShortcut::modifiersOnly) {
+        if (!onHold)
+            return false;
+        nextMonitor = [[VoiceModifierMonitor alloc] initWithFlags:candidate.mods action:onHold];
+    } else if (RegisterEventHotKey(candidate.key, candidate.mods, {'TbIt', 1}, GetApplicationEventTarget(),
+                                   kEventHotKeyExclusive, &next) != noErr) {
         return false;
+    }
     if (hot && UnregisterEventHotKey(hot) != noErr) {
-        UnregisterEventHotKey(next);
+        if (next)
+            UnregisterEventHotKey(next);
         return false;
     }
     selected = candidate;
     hot = next;
+    monitor = nextMonitor;
     return true;
 }
 void VoiceBinding::close() {
     if (hot)
         UnregisterEventHotKey(hot);
     hot = nullptr;
+    monitor = nil;
 }

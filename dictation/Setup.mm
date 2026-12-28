@@ -10,6 +10,7 @@
     NSTextField *_shortcutHint, *_micStatus, *_axStatus, *_permissionHelp, *_insertHint;
     NSTimer *_poll;
     id _monitor;
+    UInt32 _held;
     NSSegmentedControl *_tabs;
     NSView *_body;
     NSButton *_next, *_back, *_mic, *_access, *_packs;
@@ -341,7 +342,9 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
 - (void)shortcutState:(NSString *)message {
     if (!_record)
         return;
-    _record.title = _monitor ? TV(@"Press keys…") : _shortcut.title();
+    _record.title = !_monitor ? _shortcut.title()
+                             : _held ? VoiceShortcut{VoiceShortcut::modifiersOnly, _held}.title()
+                                     : TV(@"Press keys…");
     _record.accessibilityLabel =
         [NSString stringWithFormat:@"%@ · %@", TV(@"Change shortcut"), _record.title];
     _record.toolTip = TV(@"Change shortcut");
@@ -356,12 +359,13 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
         return;
     [NSEvent removeMonitor:_monitor];
     _monitor = nil;
+    _held = 0;
     [self shortcutState:nil];
 }
 - (void)apply:(VoiceShortcut)choice {
     [self cancelRecording];
     if (!choice.valid()) {
-        [self shortcutState:TV(@"Use ⌃ or ⌥ with a key, or F1–F20.")];
+        [self shortcutState:TV(@"Try ⌃ ⌥, ⌥ D or F1–F20.")];
         return;
     }
     if (!_applyShortcut || !_applyShortcut(choice)) {
@@ -375,27 +379,43 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
 - (void)reset:(id)sender {
     [self apply:VoiceShortcut{}];
 }
+- (NSEvent *)captureKey:(NSEvent *)event {
+    if (event.type == NSEventTypeFlagsChanged) {
+        UInt32 flags = VoiceShortcut::fromEvent(event).mods;
+        VoiceShortcut chord{VoiceShortcut::modifiersOnly, _held};
+        if ((_held & ~flags) && chord.valid()) {
+            // A regular key pressed before release takes precedence over the chord.
+            [self apply:chord];
+        } else {
+            _held = flags;
+            [self shortcutState:VoiceShortcut{VoiceShortcut::modifiersOnly, flags}.valid()
+                                    ? TV(@"Release to save · Esc to cancel")
+                                    : TV(@"Esc to cancel")];
+        }
+        return event;
+    }
+    if (event.isARepeat)
+        return nil;
+    if (event.keyCode == kVK_Escape || event.keyCode == kVK_Tab) {
+        [self cancelRecording];
+        return event.keyCode == kVK_Tab ? event : nil;
+    }
+    [self apply:VoiceShortcut::fromEvent(event)];
+    return nil;
+}
 - (void)record:(id)sender {
     if (_monitor) {
         [self cancelRecording];
         return;
     }
     __weak VoiceSetup *weak = self;
-    _monitor =
-        [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
-                                              handler:^NSEvent *(NSEvent *event) {
-                                                VoiceSetup *view = weak;
-                                                if (!view || !view.window.isKeyWindow)
-                                                    return event;
-                                                if (event.isARepeat)
-                                                    return nil;
-                                                if (event.keyCode == kVK_Escape || event.keyCode == kVK_Tab) {
-                                                    [view cancelRecording];
-                                                    return event.keyCode == kVK_Tab ? event : nil;
-                                                }
-                                                [view apply:VoiceShortcut::fromEvent(event)];
-                                                return nil;
-                                              }];
+    _monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskFlagsChanged
+                                                     handler:^NSEvent *(NSEvent *event) {
+      VoiceSetup *view = weak;
+      if (!view.window.isKeyWindow)
+          return event;
+      return [view captureKey:event];
+    }];
     [self shortcutState:TV(@"Esc to cancel")];
 }
 - (void)dealloc {

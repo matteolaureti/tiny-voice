@@ -170,6 +170,12 @@ A percentage appears when the decoder reports the duration.
 3. Choose a shortcut and try speaking for up to five minutes at a time.
    If a field rejects insertion or focus changes, use **Copy**.
 
+In **Settings → Dictation**, click the shortcut, hold **Control + Option**
+and release to save. To include a letter, press it before releasing the
+modifiers. Press **Esc** to cancel. Choose a different shortcut if you use
+Control + Option for VoiceOver or other commands. A modifier-only shortcut
+starts listening as soon as the combination is held.
+
 Already used an earlier build? Tiny Voice remembers completed setup.
 Open **Settings → Show guide** to walk through it again.
 

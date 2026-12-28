@@ -253,6 +253,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _testOutput = [NSUserDefaults.standardUserDefaults stringForKey:@"TestOutput"];
 #endif
     if (!_testOutput) {
+        _binding.onHold = ^(BOOL down) {
+          [weak press:down source:2];
+        };
         EventTypeSpec keys[] = {{kEventClassKeyboard, kEventHotKeyPressed},
                                 {kEventClassKeyboard, kEventHotKeyReleased}};
         if (!InstallApplicationEventHandler(shortcut, 2, keys, (__bridge void *)self, &_handler))
@@ -800,6 +803,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app {
     return NO;
 }
+- (void)windowDidResignKey:(NSNotification *)note {
+    if (note.object == _window)
+        [_setup cancelRecording];
+}
 - (void)windowWillClose:(NSNotification *)note {
     if (note.object != _window)
         return;
@@ -874,7 +881,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             [self releasePress];
         return;
     }
-    if (_setup && source == 2)
+    // The current modifier shortcut may be the prefix of a new shortcut.
+    // Carbon consumes the current regular hot key before the recorder sees it.
+    if (_setup && source == 2 && _binding.value().key != VoiceShortcut::modifiersOnly)
         [_setup cancelRecording];
     if (_setup && !_window.visible)
         [self show:nil];
