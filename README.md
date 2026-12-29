@@ -5,10 +5,10 @@
 <p align="center"><strong>Hold to dictate or double-tap to go hands-free.</strong><br>
 Dictate in 75 languages and variants. Translate into 82 languages on your Mac.</p>
 
-<p align="center"><a href="../../releases/download/v0.9.0/Tiny-Voice-0.9.0-arm64.zip"><strong>Download for Mac · 41.6 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.9.0/Tiny-Voice-0.9.0-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.9.0">Release notes</a><br>
+<p align="center"><a href="../../releases/download/v0.9.1/Tiny-Voice-0.9.1-arm64.zip"><strong>Download for Mac · 41.6 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.9.1/Tiny-Voice-0.9.1-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.9.1">Release notes</a><br>
 Apple Silicon · macOS 15+ · Free and open source</p>
 
-| **76.7× real time** | **106 MB of RAM** | **82.7 MB on disk** |
+| **76.7× real time** | **106 MB of RAM** | **82.8 MB on disk** |
 | :---: | :---: | :---: |
 | 44 files · Auto · M1 | Dictation only · M1 | 4 speech languages included |
 
