@@ -2,7 +2,7 @@ Tiny Voice — licensing and third-party notices
 =============================================
 
 Tiny Voice is independent software. It is not affiliated with or endorsed
-by Telegram, Apple, OpenAI or the maintainers of TinyASR.
+by Telegram, Apple, OpenAI or the maintainers of TinyASR or TinyTranslate.
 
 Copyright (C) 2026 Tiny Voice contributors. Tiny Voice is free software.
 You may redistribute and modify it under the GNU General Public License
@@ -33,6 +33,15 @@ https://huggingface.co/TelegramMessenger/TinyASR
 Upstream describes its primary training corpus as ESPnet YODAS v3
 (CC BY 3.0). See https://huggingface.co/datasets/espnet/yodas3 for attribution.
 The Uzbek model was developed with https://kotib.ai.
+
+TinyTranslate
+-------------
+
+TinyTranslate contributors, GPL-3.0-or-later. The Rust source, C header,
+license and upstream exception text are included in vendor/tinytranslate.
+Tiny Voice uses the GPL terms and does not rely on an exception. Source
+and optional, unmodified translation packs come from the same revision:
+https://github.com/dkaraush/tinytranslate/tree/f288daba198a8ff34afe7817fe2fa82f6eebfdb7
 
 Silero VAD
 ----------

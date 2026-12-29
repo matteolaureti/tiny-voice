@@ -39,6 +39,13 @@ int main() {
         assert(store.days == 7 && [store.entries.firstObject[@"text"] isEqual:@"GitHub"]);
         assert([[store correct:@"git hub"] isEqual:@"GitHub"]);
         assert([store removeEntry:store.entries.firstObject] && !store.entries.count);
+        assert([store remember:@"Tomorrow" language:@"en" original:@"Mañana" source:@"es"]);
+        assert([store remember:@"Ordinary dictation." language:@"en"]);
+        store = [[VoicePersonal alloc] initWithDirectory:dir];
+        assert(store.entries.count==2 && !store.entries.firstObject[@"original"]);
+        assert([store.entries.lastObject[@"source"] isEqual:@"es"] &&
+               [store.entries.lastObject[@"original"] isEqual:@"Mañana"]);
+        assert([store removeEntry:store.entries.lastObject] && store.entries.count==1);
         for (int i=0; i<102; ++i)
             assert([store remember:@(i).stringValue language:@"en"]);
         assert(store.entries.count==100 && [store.entries.lastObject[@"text"] isEqual:@"2"]);

@@ -2,6 +2,7 @@
 #import "../dictation/Overlay.mm"
 #import "../dictation/Packs.h"
 #import "../dictation/Setup.h"
+#import "../dictation/TranslatePanel.h"
 #import "../dictation/Library.h"
 #import "../dictation/Strings.h"
 #import <ImageIO/ImageIO.h>
@@ -74,6 +75,12 @@ static void checkShortcut() {
     changed.save(defaults);
     assert(VoiceShortcut::read(defaults) == changed);
     VoiceShortcut pair{VoiceShortcut::modifiersOnly, controlKey | optionKey};
+    assert(!pair.conflicts(VoiceShortcut::translationDefault()));
+    assert(standard.conflicts(pair) && pair.conflicts(standard));
+    assert(!standard.conflicts(changed));
+    assert(VoiceShortcut::read(defaults,true) == VoiceShortcut::translationDefault());
+    pair.save(defaults,true);
+    assert(VoiceShortcut::read(defaults,true) == pair && VoiceShortcut::read(defaults) == changed);
     assert(pair.valid() && [pair.title() isEqual:@"⌃ ⌥"]);
     assert((!VoiceShortcut{VoiceShortcut::modifiersOnly, controlKey}.valid()));
     assert((!VoiceShortcut{VoiceShortcut::modifiersOnly, 0}.valid()));
@@ -176,10 +183,20 @@ static void checkLibrary(NSString *theme) {
     [retention sendAction:retention.action to:retention.target];
     assert(store.days==7);
     [store remember:@"Send the new design to the team." language:@"en"];
-    [store remember:@"The latest version of Tiny Voice is available on GitHub." language:@"en"];
+    [store remember:@"The latest version of Tiny Voice is available on GitHub." language:@"en"
+           original:@"La última versión de Tiny Voice está disponible en GitHub." source:@"es"];
     assert([[library valueForKey:@"rows"] count]==2);
     snapshot(library.window.contentView,[theme stringByAppendingString:@"-history"]);
     NSSearchField *search = [library valueForKey:@"search"];
+    search.stringValue = @"disponible";
+    [search.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:search]];
+    assert([[library valueForKey:@"rows"] count]==1);
+    NSSegmentedControl *version = [library valueForKey:@"version"];
+    assert(!version.hidden && version.selectedSegment==1);
+    assert([[[library valueForKey:@"preview"] string] containsString:@"versión"]);
+    version.selectedSegment=0;
+    [version sendAction:version.action to:version.target];
+    assert([[[library valueForKey:@"preview"] string] containsString:@"latest"]);
     search.stringValue = @"design";
     [search.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:search]];
     assert([[library valueForKey:@"rows"] count]==1);
@@ -190,6 +207,57 @@ static void checkLibrary(NSString *theme) {
     assert([[library valueForKey:@"rows"] count]==2);
     [library.window close];
     assert([NSFileManager.defaultManager removeItemAtURL:dir error:nil]);
+}
+@interface TranslatePanel (Test)
+- (NSEvent *)captureKey:(NSEvent *)event;
+@end
+static void checkTranslation(NSString *theme) {
+    NSString *domain = NSUUID.UUID.UUIDString;
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:domain];
+    NSURL *base = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:domain];
+    TranslationPacks *packs = [[TranslationPacks alloc] initWithManifest:@"dictation/translate.json" base:base];
+    TranslatePanel *panel = [[TranslatePanel alloc] initWithPacks:packs defaults:defaults];
+    panel.window.appearance = [NSAppearance appearanceNamed:theme];
+    [panel refreshWithLanguages:@[@"en",@"it",@"pt",@"es"] enabled:NO];
+    __block BOOL active = NO;
+    panel.apply = ^BOOL(VoiceShortcut choice, BOOL enabled) {
+        if (choice.conflicts(VoiceShortcut{})) return NO;
+        choice.save(defaults,true);
+        active = enabled;
+        return YES;
+    };
+    NSPopUpButton *target = [panel valueForKey:@"target"];
+    assert(target.numberOfItems == 82 && [target.selectedItem.representedObject isEqual:@"en"]);
+    assert([[panel valueForKey:@"rows"] count] == 3 && ![base checkResourceIsReachableAndReturnError:nil]);
+    NSButton *keys = [panel valueForKey:@"shortcut"];
+    assert([keys.title isEqual:VoiceShortcut::translationDefault().title()]);
+    [keys sendAction:keys.action to:keys.target];
+    assert(panel.recording);
+    [panel captureKey:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+        modifierFlags:NSEventModifierFlagOption timestamp:0 windowNumber:0 context:nil characters:@"b"
+        charactersIgnoringModifiers:@"b" isARepeat:NO keyCode:kVK_ANSI_B]];
+    assert(!panel.recording && (VoiceShortcut::read(defaults,true) == VoiceShortcut{kVK_ANSI_B, optionKey}));
+    NSButton *reset = [panel valueForKey:@"reset"];
+    [reset sendAction:reset.action to:reset.target];
+    NSSwitch *toggle = [panel valueForKey:@"enabled"];
+    assert(!toggle.state && !active);
+    toggle.state = NSControlStateValueOn;
+    [toggle sendAction:toggle.action to:toggle.target];
+    assert(active);
+    checkLabels(panel.window.contentView);
+    snapshot(panel.window.contentView, [theme stringByAppendingString:@"-translation"]);
+    [target selectItemAtIndex:[target indexOfItemWithRepresentedObject:@"zh"]];
+    [target sendAction:target.action to:target.target];
+    assert([[defaults stringForKey:@"TranslateTarget"] isEqual:@"zh"] && [[panel valueForKey:@"rows"] count] == 4);
+    [panel refreshWithLanguages:@[@"zh-Hans",@"zh-Hant",@"ja",@"ja-Hira",@"ja-Kana",@"ku-Sorani",@"yue"] enabled:YES];
+    assert([[panel valueForKey:@"rows"] count] == 2);
+    NSSegmentedControl *tabs = [panel valueForKey:@"tabs"];
+    tabs.selectedSegment = 1;
+    [tabs sendAction:tabs.action to:tabs.target];
+    assert(![[panel valueForKey:@"rows"] count]);
+    checkLabels(panel.window.contentView);
+    [panel close];
+    [defaults removePersistentDomainForName:domain];
 }
 static void demo(VoiceOverlay *overlay, NSView *view, Meter *meter) {
     NSURL *file = [NSURL fileURLWithPath:@".build/VoiceDemo.gif"];
@@ -303,6 +371,7 @@ int main() {
             settings.shortcutActive = YES;
             checkRecorder(settings);
             checkLibrary(theme);
+            checkTranslation(theme);
             window.contentView = settings;
             snapshot(settings, [theme stringByAppendingString:@"-settings"]);
             checkScriptMenu(settings);
@@ -416,6 +485,11 @@ int main() {
             [meter animate];
         assert(meter.processing);
         snapshot(panel.contentView, @"VoiceProcessing");
+        [overlay target:@"en"];
+        [overlay caption:@"Please send the updated file to the team."];
+        assert([[[overlay valueForKey:@"badge"] stringValue] isEqual:@"→ EN"]);
+        snapshot(panel.contentView, @"VoiceTranslating");
+        [overlay target:nil];
         meter.processing = NO;
         [meter reset];
         demo(overlay, panel.contentView, meter);

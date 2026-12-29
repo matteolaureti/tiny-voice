@@ -199,6 +199,7 @@ static NSString *preferredDraft(NSArray<NSString *> *codes) {
         return;
     if (![self startFile:[self automaticCode:@(code)]])
         return;
+    if (!final && _identified) _identified(_selected);
     NSData *prefix = _pending;
     _pending = nil;
     [self feed:(const float *)prefix.bytes count:n];

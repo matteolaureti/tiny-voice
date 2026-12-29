@@ -97,7 +97,9 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
     [self.window makeFirstResponder:_guide ? (NSView *)_next : _tabs];
 }
 - (void)openLibrary:(NSButton *)sender {
-    if (self.library) self.library(sender.tag == 1);
+    if (sender.tag == 2) {
+        if (self.translate) self.translate();
+    } else if (self.library) self.library(sender.tag == 1);
 }
 - (void)render {
     [self cancelRecording];
@@ -109,9 +111,9 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
     _shortcutHint = _micStatus = _axStatus = _permissionHelp = _insertHint = nil;
     _body.subviews = @[];
     if (!_guide) {
-        for (NSInteger i = 0; i < 2; ++i) {
-            NSString *title = i ? TV(@"History") : TV(@"Personal dictionary");
-            NSButton *button = [NSButton buttonWithImage:voiceSymbol(i ? @"clock.arrow.circlepath" : @"character.book.closed", 17)
+        for (NSInteger i = 0; i < 3; ++i) {
+            NSString *title = @[TV(@"Personal dictionary"), TV(@"History"), TV(@"Dictate & Translate")][i];
+            NSButton *button = [NSButton buttonWithImage:voiceSymbol(@[@"character.book.closed", @"clock.arrow.circlepath", @"translate"][i], 17) ?: voiceSymbol(@"globe",17)
                                                  target:self action:@selector(openLibrary:)];
             button.frame = NSMakeRect(32 + 44*i, 26, 40, 36);
             button.bezelStyle = NSBezelStyleAccessoryBarAction;
@@ -445,28 +447,10 @@ static NSTextField *line(NSView *v, NSRect frame, NSString *string, CGFloat size
     [self apply:VoiceShortcut{}];
 }
 - (NSEvent *)captureKey:(NSEvent *)event {
-    if (event.type == NSEventTypeFlagsChanged) {
-        UInt32 flags = VoiceShortcut::fromEvent(event).mods;
-        VoiceShortcut chord{VoiceShortcut::modifiersOnly, _held};
-        if ((_held & ~flags) && chord.valid()) {
-            // A regular key pressed before release takes precedence over the chord.
-            [self apply:chord];
-        } else {
-            _held = flags;
-            [self shortcutState:VoiceShortcut{VoiceShortcut::modifiersOnly, flags}.valid()
-                                    ? TV(@"Release to save · Esc to cancel")
-                                    : TV(@"Esc to cancel")];
-        }
-        return event;
-    }
-    if (event.isARepeat)
-        return nil;
-    if (event.keyCode == kVK_Escape || event.keyCode == kVK_Tab) {
-        [self cancelRecording];
-        return event.keyCode == kVK_Tab ? event : nil;
-    }
-    [self apply:VoiceShortcut::fromEvent(event)];
-    return nil;
+    return recordShortcutKey(event, _held, ^(VoiceShortcut choice) { [self apply:choice]; },
+        ^{ [self cancelRecording]; }, ^(BOOL chord) {
+            [self shortcutState:chord ? TV(@"Release to save · Esc to cancel") : TV(@"Esc to cancel")];
+        });
 }
 - (void)record:(id)sender {
     if (_monitor) {

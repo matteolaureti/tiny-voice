@@ -80,7 +80,7 @@
 @implementation VoiceOverlay {
     NSPanel *_panel;
     Meter *_meter;
-    NSTextField *_caption;
+    NSTextField *_caption, *_badge;
     NSView *_bubble;
     NSTimer *_timer, *_clock;
     NSTimeInterval _started;
@@ -131,6 +131,11 @@
         _caption.lineBreakMode = NSLineBreakByTruncatingHead;
         _bubble = [NSView new];
         [_bubble addSubview:_caption];
+        _badge = [NSTextField labelWithString:@""];
+        _badge.font = [NSFont systemFontOfSize:11 weight:NSFontWeightBold];
+        _badge.textColor = [NSColor colorWithSRGBRed:.46 green:.81 blue:1 alpha:1];
+        _badge.alignment = NSTextAlignmentCenter;
+        [_bubble addSubview:_badge];
         for (NSView *view in @[ _meter, _bubble ]) {
             view.wantsLayer = YES;
             view.layer.backgroundColor = [NSColor colorWithSRGBRed:.07 green:.09 blue:.15 alpha:1].CGColor;
@@ -206,6 +211,7 @@
     _meter.input = .25;
     _bubble.hidden = YES;
     _caption.stringValue = @"";
+    _badge.stringValue = @"";
     _panel.alphaValue = 0;
     [_panel orderFrontRegardless];
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *ctx) {
@@ -225,8 +231,12 @@
 - (void)level:(float)a {
     _meter.input = fmax(_meter.input, fmin(1, sqrtf(a * 14)));
 }
+- (void)target:(NSString *)code {
+    _badge.stringValue = code.length ? [@"→ " stringByAppendingString:code.uppercaseString] : @"";
+    [self caption:@""];
+}
 - (void)caption:(NSString *)text {
-    if (!text.length) {
+    if (!text.length && !_badge.stringValue.length) {
         _bubble.hidden = YES;
         return;
     }
@@ -239,9 +249,11 @@
         tail = [@"…" stringByAppendingString:tail];
     CGFloat width = ceil([tail sizeWithAttributes:@{NSFontAttributeName : _caption.font}].width);
     _caption.stringValue = tail;
-    CGFloat w = MIN(354, width + 30);
+    CGFloat inset = _badge.stringValue.length ? 44 : 0;
+    CGFloat w = MIN(354, width + 30 + inset);
+    _badge.frame = NSMakeRect(11,7,inset,16);
     _bubble.frame = NSMakeRect(floor(180 - w / 2), 56, w, 30);
-    _caption.frame = NSMakeRect(11, 7, w - 22, 16);
+    _caption.frame = NSMakeRect(11 + inset, 7, w - 22 - inset, 16);
     _bubble.hidden = NO;
 }
 - (void)processing {
@@ -249,12 +261,22 @@
     _meter.processing = YES;
     [_meter animate];
 }
+- (void)completeTranslation:(NSString *)text {
+    // A short translation can finish between two preview updates.
+    [self caption:text];
+    [self hideAfter:450];
+}
 - (void)end:(NSString *)message {
+    if (message.length) {
+        _badge.stringValue = @"";
+        [self caption:message];
+    }
+    [self hideAfter:message.length ? 1500 : 0];
+}
+- (void)hideAfter:(NSInteger)milliseconds {
     [self unlock];
     NSUInteger gen = _generation;
-    if (message.length)
-        [self caption:message];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, message.length ? 1500 * NSEC_PER_MSEC : 0),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, milliseconds * NSEC_PER_MSEC),
                    dispatch_get_main_queue(), ^{
                      if (self->_generation != gen)
                          return;

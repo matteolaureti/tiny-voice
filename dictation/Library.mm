@@ -29,7 +29,7 @@ static void configureField(NSTextField *field, NSRect frame, NSString *name) {
 @implementation VoiceLibrary {
     VoicePersonal *_store;
     BOOL _history, _refreshing;
-    NSSegmentedControl *_tabs;
+    NSSegmentedControl *_tabs, *_version;
     VoiceSurface *_surface;
     NSArray<NSDictionary *> *_rows;
     NSTableView *_table;
@@ -101,6 +101,7 @@ static void configureField(NSTextField *field, NSRect frame, NSString *name) {
     _search = nil;
     _save = _copy = _cancel = _clear = nil;
     _retention = nil;
+    _version = nil;
     if (history) {
         [_store purge];
         caption(_surface,NSMakeRect(28,391,315,21),TV(@"Keep dictations on this Mac"));
@@ -132,6 +133,13 @@ static void configureField(NSTextField *field, NSRect frame, NSString *name) {
         _preview.textContainerInset = NSMakeSize(7,6);
         _preview.accessibilityLabel = TV(@"History");
         [detail addSubview:box];
+        _version = [NSSegmentedControl segmentedControlWithLabels:@[TV(@"Translation"),TV(@"Original")]
+                                                   trackingMode:NSSegmentSwitchTrackingSelectOne
+                                                         target:self action:@selector(showVersion:)];
+        _version.frame = NSMakeRect(174,50,294,36);
+        _version.controlSize = NSControlSizeLarge;
+        _version.accessibilityLabel = TV(@"Transcript");
+        [_surface addSubview:_version];
         _copy = [self button:TV(@"Copy") frame:NSMakeRect(480,50,136,36) action:@selector(copySelected:)];
         _copy.bezelColor = NSColor.controlAccentColor;
     } else {
@@ -193,8 +201,9 @@ static void configureField(NSTextField *field, NSRect frame, NSString *name) {
     if (_history) {
         NSString *stamp = [NSDateFormatter localizedStringFromDate:entry[@"date"]
             dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
-        caption(view,NSMakeRect(9,27,col.width-22,18),[NSString stringWithFormat:@"%@ · %@",stamp,
-                languageTitle(entry[@"language"])],YES);
+        NSString *name = languageTitle(entry[@"language"]);
+        if (entry[@"source"]) name = [NSString stringWithFormat:@"%@ → %@", languageTitle(entry[@"source"]), name];
+        caption(view,NSMakeRect(9,27,col.width-22,18),[NSString stringWithFormat:@"%@ · %@",stamp,name],YES);
         caption(view,NSMakeRect(9,4,col.width-22,21),entry[@"text"]);
     } else {
         caption(view,NSMakeRect(9,7,250,21),entry[@"from"],YES);
@@ -217,7 +226,8 @@ static void configureField(NSTextField *field, NSRect frame, NSString *name) {
         _search.enabled = _store.days && !_store.historyUnavailable;
         if (!_search.enabled) _search.stringValue = @"";
         for (NSDictionary *entry in _store.entries)
-            if (!_search.stringValue.length || [entry[@"text"] localizedStandardContainsString:_search.stringValue])
+            if (!_search.stringValue.length || [entry[@"text"] localizedStandardContainsString:_search.stringValue] ||
+                [entry[@"original"] localizedStandardContainsString:_search.stringValue])
                 [rows addObject:entry];
         _empty.stringValue = !_store.days ? TV(@"Choose a duration to enable history.") :
             _search.stringValue.length ? TV(@"No results") : TV(@"No dictations yet");
@@ -251,8 +261,10 @@ static void configureField(NSTextField *field, NSRect frame, NSString *name) {
     _remove.enabled = entry != nil;
     if (_history) {
         _preview.enclosingScrollView.superview.hidden = !entry;
-        _preview.string = entry[@"text"] ?: @"";
-        [_preview scrollRangeToVisible:NSMakeRange(0,0)];
+        _version.hidden = !entry[@"original"];
+        _version.selectedSegment = entry[@"original"] && _search.stringValue.length &&
+            ![entry[@"text"] localizedStandardContainsString:_search.stringValue] ? 1 : 0;
+        [self showVersion:nil];
         _copy.enabled = entry != nil;
     } else {
         _from.stringValue = entry[@"from"] ?: @"";
@@ -300,8 +312,14 @@ static void configureField(NSTextField *field, NSRect frame, NSString *name) {
     [self refresh];
     [self reset:nil];
 }
+- (void)showVersion:(id)sender {
+    NSDictionary *entry = [self selected];
+    _preview.string = (_version.selectedSegment == 1 ? entry[@"original"] : entry[@"text"]) ?: @"";
+    [_preview scrollRangeToVisible:NSMakeRange(0,0)];
+    _notice.stringValue = @"";
+}
 - (void)copySelected:(id)sender {
-    NSString *text = [self selected][@"text"];
+    NSString *text = _preview.string;
     if (text.length) _notice.stringValue = [Insertion copyTranscript:text] ? TV(@"Copied") : TV(@"Copy failed. Try again.");
 }
 - (void)confirm:(NSString *)message perform:(BOOL (^)(void))action {

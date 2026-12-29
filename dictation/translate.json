@@ -1,0 +1,1571 @@
+{
+  "revision": "f288daba198a8ff34afe7817fe2fa82f6eebfdb7",
+  "languages": [
+    "af",
+    "am",
+    "ar",
+    "as",
+    "az",
+    "ba",
+    "be",
+    "bg",
+    "bn",
+    "bs",
+    "ca",
+    "cs",
+    "cy",
+    "da",
+    "de",
+    "el",
+    "en",
+    "es",
+    "et",
+    "fa",
+    "fi",
+    "fr",
+    "gl",
+    "gu",
+    "he",
+    "hi",
+    "hr",
+    "hu",
+    "hy",
+    "id",
+    "is",
+    "it",
+    "ja",
+    "jv",
+    "ka",
+    "kk",
+    "km",
+    "kn",
+    "ko",
+    "ku",
+    "ky",
+    "lo",
+    "lt",
+    "lv",
+    "mk",
+    "ml",
+    "mn",
+    "mr",
+    "ms",
+    "mt",
+    "my",
+    "ne",
+    "nl",
+    "no",
+    "or",
+    "pa",
+    "pl",
+    "ps",
+    "pt",
+    "ro",
+    "ru",
+    "si",
+    "sk",
+    "sl",
+    "so",
+    "sq",
+    "sr",
+    "sv",
+    "ta",
+    "te",
+    "tg",
+    "th",
+    "tk",
+    "tl",
+    "tr",
+    "tt",
+    "uk",
+    "ur",
+    "uz",
+    "vi",
+    "yue",
+    "zh"
+  ],
+  "parts": {
+    "af": {
+      "download": 3378230,
+      "bytes": 4024416,
+      "compressed": "1c50c538eddd7b4c65b4554a7021914dff49c637142275e00a3911eca68a3d5b",
+      "sha256": "59292a8033e9bb5d560245782304c250c08491dcb8918fc0f3a2d14e7f6cffd3"
+    },
+    "af_in": {
+      "download": 7003444,
+      "bytes": 8017375,
+      "compressed": "40ee684b69312e636ed3ce9d5bdcdd01dfe4371833c9017ac1e3773be3280986",
+      "sha256": "1f198ae65fc4035ee02d97b3fb442cb0087efa4321e945c334f12ced9ecbf668"
+    },
+    "af_out": {
+      "download": 7457792,
+      "bytes": 8545108,
+      "compressed": "6a2e733fb192cb4989a45cb5edd88532b7a2e920e49bf6969f3b47d9b6aeb5f0",
+      "sha256": "0a0ea35fb5a8369d2b0b6e37ceb2b2f87995bc64de5af7104c7cddc8b8164f3d"
+    },
+    "am": {
+      "download": 3388488,
+      "bytes": 4134647,
+      "compressed": "4758b0c39741501a1c7dacb9a59120328aeca32132e7bcd8c718934836cfc2a2",
+      "sha256": "416e08b8655dcfd4413ef2a47d053ed52712816505a343f0f7cd669c4895811e"
+    },
+    "am_in": {
+      "download": 7004920,
+      "bytes": 8017375,
+      "compressed": "d45f91f8e6c15731ab5a89c11b9ef515556937533862a8e9bd56bce5a5abdc8f",
+      "sha256": "4799743f46606f7419530dd1a0ec7c2e35e237a12ffc7354a1701c0960b0aad4"
+    },
+    "am_out": {
+      "download": 7455979,
+      "bytes": 8545108,
+      "compressed": "4d72018c0c03907c9d27152800a613f1169dc8164b799cf51903bcaa6ddab6d4",
+      "sha256": "414c4e448fee1f6cf865e574de7ce40aa7198a23ccc5f8b657117cb95aa28cc6"
+    },
+    "ar": {
+      "download": 3380796,
+      "bytes": 4086708,
+      "compressed": "cc9a611be7574da3d8ea77ca47356e18e5be64ace3e485109c7b9d350c00bf50",
+      "sha256": "d9597043ab1a6c246eda7187b94615397a3b23e1608ff27937f6f8bcd5fee32b"
+    },
+    "ar_in": {
+      "download": 7006533,
+      "bytes": 8017375,
+      "compressed": "b89ac1b625ec7430fa3131a6201799781b54f1763f7038e4132795b7c339b0d9",
+      "sha256": "fa06d057a3fbc5d9eaaae372454194c330ae926169b546b0a30cc8df7601bab0"
+    },
+    "ar_out": {
+      "download": 7463199,
+      "bytes": 8545108,
+      "compressed": "f7e268cd55887c34f28c1a1d0499a204df5459240d51ac75a5e34ee1f1965698",
+      "sha256": "867d36bebbee281b4a6f1fdf3beb434e0a5e956de205a320c0dd067aa9383bab"
+    },
+    "as": {
+      "download": 3391238,
+      "bytes": 4254860,
+      "compressed": "7da90deea06fe5b78350e9b0ffc7ffd50a769565c17b4fa63ccd5b5fc5656564",
+      "sha256": "072c326fe08d660ae270e6c9ff959ce3d9277b7c6e3c6bb4918f0b7721438168"
+    },
+    "as_in": {
+      "download": 6992767,
+      "bytes": 8017375,
+      "compressed": "1b79f38c1d9dd6105ea7ec0ba3402451828b472dc9a9427a4954e20128aa3bd4",
+      "sha256": "0867e2c0cc3373ce46f034f6a5b095ebd6905dfe5b4eeaeb954e1541a4902dd8"
+    },
+    "as_out": {
+      "download": 7397627,
+      "bytes": 8545108,
+      "compressed": "b1fbc604f98202751ba21c7f5a693cf4e6754ce38ff1b217c50f4f32c7ab96f6",
+      "sha256": "ada56d89ca527b9b9d5fff1f0fc15fc8947e1f4401db525f70c0e5e425ab4802"
+    },
+    "az": {
+      "download": 3396273,
+      "bytes": 4057066,
+      "compressed": "400d1ef90cdc623fa989a5a81300ecc830772e0e5fd283988df0271720e95354",
+      "sha256": "2e0875a087ac9971f24d1b72081c18b61c4f8348f17b72a051f6d6e6e56df3ee"
+    },
+    "az_in": {
+      "download": 7009167,
+      "bytes": 8017375,
+      "compressed": "561a0b9bd42479a452adb69fabac2b7967d6ccba9d175944265a4c00a0e6700b",
+      "sha256": "c128f39a3159f211ba333cc80fc0fc94040c3a7e0abb412be08d3fae8dd35e46"
+    },
+    "az_out": {
+      "download": 7399683,
+      "bytes": 8545108,
+      "compressed": "206e20e7b2924572e62a1701d49f33358919074a25bddd0096b4b6f7348ee656",
+      "sha256": "6710605867629e8b9b9df3ba0d414279997b39163d9f5179dd7feb973ca0da29"
+    },
+    "ba": {
+      "download": 3404025,
+      "bytes": 4165562,
+      "compressed": "ab005f8663124d90972b4a7db58674a55fb0b3cc7e66db2680a410ad2fb2d3e7",
+      "sha256": "145ce399e38cac0b64bc912bb8026f63b6a07318fb24f8f236f8234c50cb905b"
+    },
+    "ba_in": {
+      "download": 6998651,
+      "bytes": 8017375,
+      "compressed": "0eaf483952507d9533269fe121c4b6b6b58a714156112930e6837a6c4fcde3f3",
+      "sha256": "257d4ae16176d6d62444ed626e5a6eaaa67f080e84f831338490d7e624249da1"
+    },
+    "ba_out": {
+      "download": 7395407,
+      "bytes": 8545108,
+      "compressed": "c619fd6ad676ec0a755cb5b5a9a7d6c5b7aabdabd9a2e402b402c4fd19a2e0fa",
+      "sha256": "0f0271633135b464b3a7a70be648cc4a2882be4c4d32f388e4f4ed2d9a860cab"
+    },
+    "be": {
+      "download": 3406675,
+      "bytes": 4173213,
+      "compressed": "40205a7bd3dfda0dc465d2e8883511f086be54678ede862d0f801095a6c0c670",
+      "sha256": "8b6a4f94bc15ef954457a0c8e5e8142e869ede2a1fc16a02a6b12c0335c4fcf8"
+    },
+    "be_in": {
+      "download": 7012569,
+      "bytes": 8017375,
+      "compressed": "4df7a4d19500bb6c18b8dd595888fc0113bb8d177865fec8a36974386139aeb6",
+      "sha256": "da31477c858fd2bd44814ba18fc8db3f0f89d851db7c2ab63cc82f9f998cc53e"
+    },
+    "be_out": {
+      "download": 7441474,
+      "bytes": 8545108,
+      "compressed": "e005e852873f80600f1256f646da0a04c187052e800a67c48693cd847eb4e02b",
+      "sha256": "24a556a6219ef258c6284bd52fcda142884edc2998156489b55b76779723b59c"
+    },
+    "bg": {
+      "download": 3399875,
+      "bytes": 4157017,
+      "compressed": "467aea97c582e6f32a8dcbd4adaef519fb67eab1ea4289e26d10095a04b4985a",
+      "sha256": "b9cfa40d91a56b9b3e133c1ba292d7a12e1acb5f5486cab4cdcbf3f9ed6d8b3c"
+    },
+    "bg_in": {
+      "download": 7016825,
+      "bytes": 8017375,
+      "compressed": "acc4b5c47ee2b31615354474b07995e04a646659f1d76ce8c379d9623bb3aacd",
+      "sha256": "a70d2bcceb7e029e561e2e6b6712ee322db30e351aaa22f9bf37df4a04907711"
+    },
+    "bg_out": {
+      "download": 7441896,
+      "bytes": 8545108,
+      "compressed": "359bd5fc2e436741e71cd49676db41a17cd1cda920141c4b35cca5f73b680c3d",
+      "sha256": "4e98ecaab7ae643f5ec381c66cf6914beab1085100f0dc8ec07097f6f4fd9312"
+    },
+    "bn": {
+      "download": 3404511,
+      "bytes": 4281692,
+      "compressed": "9a2ab8b8b098c437137695c212310b174f2e0b12503e8434d9654b40789f6fd3",
+      "sha256": "d975b9c9af8e108bcf1d75feaaaea6b4a51e92d58a0d3ee26e390567d41952bb"
+    },
+    "bn_in": {
+      "download": 7002511,
+      "bytes": 8017375,
+      "compressed": "fbdc73ad1d0bc8ef418fbf0f6adcbb151004c21e2bb39b541bca48c1e1c72d00",
+      "sha256": "6291e35f201d31d1c069410bb05ff5e604ed2522b04520414c6cb5b83816b0a2"
+    },
+    "bn_out": {
+      "download": 7400232,
+      "bytes": 8545108,
+      "compressed": "52a924b26525ec59e918bdb158eab3b770c963068543bcff5092c4fdd3955425",
+      "sha256": "48e21c1d17e45d605b261b2c259a1435301b2c0250ebc721abfaf2a33a4b312e"
+    },
+    "bs": {
+      "download": 3387367,
+      "bytes": 4033976,
+      "compressed": "165de2d47c04a54f33f694538926e19e04f37b0a6faaf129a378b60fc6c55bbb",
+      "sha256": "a3a143d0f2b8d87745d1369ad8975a76c2a637d9b18ef8cd4556fb30aa3c3175"
+    },
+    "bs_in": {
+      "download": 7009348,
+      "bytes": 8017375,
+      "compressed": "8e8a821a35917a56a87cea59b4b5c10fa88a4ec8cac5c2c3e3fcf272b556fa0f",
+      "sha256": "1f537b0a0c2f071bd60375449297048b29f2c402aae470ed02b00094546675e0"
+    },
+    "bs_out": {
+      "download": 7440872,
+      "bytes": 8545108,
+      "compressed": "477cd7b4eec8fb10b460a12006c1f9d846b4e6d5b6c748c9d411a062b29e7cda",
+      "sha256": "2ffe2ea7fda1cfea24f15b85aebbea445038efb4aee24b8581714171331e2425"
+    },
+    "ca": {
+      "download": 3379207,
+      "bytes": 4029156,
+      "compressed": "287e03a5e920c326419c2357aecd08d9a9e59bc0080e4f597f6985dd9c5c1647",
+      "sha256": "5a00f572f54362a0017ea3189c82e74989baf53c7ae8390c589c37a5aa94c3e4"
+    },
+    "ca_in": {
+      "download": 7015160,
+      "bytes": 8017375,
+      "compressed": "fbaecd83a18c0d1d6c02f5c612608d3aa04583ba746bcec339d9e3d0961a9fa2",
+      "sha256": "fea26723735aa8ca789d4ec963e32d639ef7bd85c1570d1e891fcf000814c583"
+    },
+    "ca_out": {
+      "download": 7456974,
+      "bytes": 8545108,
+      "compressed": "696c7ff6806d1282d4499a3de29d5d16f4f67c838805bd2b24edbc5186dac9ec",
+      "sha256": "ace42ce48460e0fe0e6dc3b9c121b92f4859866f40c4df66778e25385a349788"
+    },
+    "core": {
+      "download": 25417297,
+      "bytes": 28372828,
+      "compressed": "3c018c6c600e34404f85a8b31a82ffb93d2373e8672c84a063d5e667d8221d07",
+      "sha256": "2cc9aa2b5a71791b7abc46d939a826d4b9138fbefb9d4973a119be2f41370c9a"
+    },
+    "cs": {
+      "download": 3387294,
+      "bytes": 4037951,
+      "compressed": "bcd72682fa74ff3623d0331082a8ffd410b4f3bcc6311bf99c54aa4ef36d802d",
+      "sha256": "6e854a9492f450e3e110a09abc44d96c6233290a269597cd723fac9d2c22d34a"
+    },
+    "cs_in": {
+      "download": 7015393,
+      "bytes": 8017375,
+      "compressed": "21e090e326992b98cd0e0f724da715da2cf4e3b7361b104c1bed3ec6f3f07f54",
+      "sha256": "3ee57d255b0583bb8d7bf7ff34eff03dd6af0376935f18aee371fc20075cd6ac"
+    },
+    "cs_out": {
+      "download": 7442849,
+      "bytes": 8545108,
+      "compressed": "f5be1179af35600a2128b167ffcc7767275bd2b240db4359a86844c05a3dbd1b",
+      "sha256": "db2590c71db9434263a339f8c250e0562033624d3a7adb16b2ea67752dafcd44"
+    },
+    "cy": {
+      "download": 3378920,
+      "bytes": 4033237,
+      "compressed": "b4c0eb832beef3cca41f200097d1924b78a56cf058801cfff5da26cb226de219",
+      "sha256": "1ec05a3f811f6b6f1689f6651eb625a0d5698310c193c92e52bd1e409264d1bc"
+    },
+    "cy_in": {
+      "download": 6991859,
+      "bytes": 8017375,
+      "compressed": "365905adbc968553cc255d356671857096557496c3752000b181f8adb2fa1375",
+      "sha256": "feaa6f43b2114a14640e806d526e16d3489c1cc1e75846372f6a8e138ff8fea3"
+    },
+    "cy_out": {
+      "download": 7419051,
+      "bytes": 8545108,
+      "compressed": "1751808f6663a00422b29c269b28e2c5a13ef3b9638563b15316ed9466048027",
+      "sha256": "661373a70bd658736613961e03d02ec08688a076a7404656591fa337707f2ab1"
+    },
+    "da": {
+      "download": 3382438,
+      "bytes": 4026572,
+      "compressed": "0f1bb9b0743de5274a4189578d3c1e112eb4df74fc8a68b137ad550f033f5c39",
+      "sha256": "fd60b33b7cd4cc7c0e222a97aa97d419dde6173dc22182dae7c7f6b7082ca32f"
+    },
+    "da_in": {
+      "download": 7010287,
+      "bytes": 8017375,
+      "compressed": "b6f80fc607b5b578665c3119bd0e8f1be8ad934aa08409e53d2fa1ef88e29466",
+      "sha256": "060fb0f2d00fbf20fa68aba05b8ee713cf8c71b78c1d150bdf1cda243ee90e7b"
+    },
+    "da_out": {
+      "download": 7458005,
+      "bytes": 8545108,
+      "compressed": "180c7895fede420ef9cce4dfdbe364a711b78cb53ed5e4c423269f600097e4c1",
+      "sha256": "4d11ac17f48948fe9ae3dc3215e36a2361355a3ebc8fb16b22ad26eb4b37d1ad"
+    },
+    "de": {
+      "download": 3385888,
+      "bytes": 4029415,
+      "compressed": "68eef2d582ccda8de1e628a70341afa9b4f3164cdb4e9a030777db12d2acc314",
+      "sha256": "8a3acffc177286bb656a53038ac65dd62720a9627ffb1f0f090fbb29d72f028d"
+    },
+    "de_in": {
+      "download": 7011897,
+      "bytes": 8017375,
+      "compressed": "4f48f06a4c7837744f7138bdf11f5dba9421872f9c4db6f3e2fd5182250aa809",
+      "sha256": "6defb7d423753edd80377d906ec0d48f248f41e7887a0f2b55e953ea7bd8e480"
+    },
+    "de_out": {
+      "download": 7467510,
+      "bytes": 8545108,
+      "compressed": "61d46dd41b4a443708633ed8f0a98885baa07f71eb721233244b6712c3848e65",
+      "sha256": "f8b8fe2b573a9f8a6ee2ec582dce4460016c112a47d0da0f592709502e019927"
+    },
+    "el": {
+      "download": 3399769,
+      "bytes": 4160624,
+      "compressed": "afab1422ae925dc341cd7aba26d6d59d418ad3fb642897eb7e32850c6231e60f",
+      "sha256": "42264ba13987009a62b461e467449d50d8dbd4dbff9ca99089a28c9a5d62b965"
+    },
+    "el_in": {
+      "download": 7019115,
+      "bytes": 8017375,
+      "compressed": "a2bba6b0cf6e8f903b8a7665c38232a59976c0fbad6853e249006b8f1f3b6ceb",
+      "sha256": "69da0ec9e4a8f08892bad649c29f8b631a6d5546dc67e6605a8a98832f002283"
+    },
+    "el_out": {
+      "download": 7450839,
+      "bytes": 8545108,
+      "compressed": "159e499042ca73ee93d88c4abe5d27c863deab6617a77dd109156a96259b9fb1",
+      "sha256": "5613d89d7acb34797cc6e2e4a781dcb7d5bd21dbd35c317b26307c5d9108c091"
+    },
+    "en": {
+      "download": 3379341,
+      "bytes": 4025060,
+      "compressed": "86a555b72fd433fd9e113449ac5d7ba07de886238d8c4177b2783f7f8fbda34b",
+      "sha256": "66ab41e23f772ad1ef1215c373d822c4066f79dbf778d64371a3cfb05c2e96e7"
+    },
+    "en_in": {
+      "download": 7045355,
+      "bytes": 8017375,
+      "compressed": "3fa24794a4f2da8e5e7b62ca816a629f4e8b86a402beae0d3a28f9256f1761f7",
+      "sha256": "b30be5c10c32ccf21616d0eabb28e008ea3539e1d3b98421f195008776bd211b"
+    },
+    "en_out": {
+      "download": 7479962,
+      "bytes": 8545108,
+      "compressed": "ef7520183495692863a3308e9a60d87630ba10479b420b2e8e224f07fa6fc9a2",
+      "sha256": "705733907fa68270a3f83ee4c8308050eafd3c6c4b67d08819111dba028c0168"
+    },
+    "es": {
+      "download": 3374850,
+      "bytes": 4037224,
+      "compressed": "f70a1fdab9269e613a24d3497c784671155c555f718b6a57206e2c78bdbd78d1",
+      "sha256": "a0e781c2783d3bd3ef2205668db524ff30ecd915ad4f239578b930820a684ac8"
+    },
+    "es_in": {
+      "download": 7002879,
+      "bytes": 8017375,
+      "compressed": "fc67ac6ea9dcd2037421dc1cbf829be44cce06edd73c5900c8cbbfbc026b2687",
+      "sha256": "6c8da46090de7007ba80b74543d3bdc77025c817a2c58fb8fad5f17ce742b2e5"
+    },
+    "es_out": {
+      "download": 7457022,
+      "bytes": 8545108,
+      "compressed": "d042d2482d58e3affbfd95600bf3fa679aea2796a3c0d3995ae6c4dfcf2d2d4f",
+      "sha256": "672f7c0032c0d67f013a379f5961222ae2e35fa8e4e980f2213b4c74986699f1"
+    },
+    "et": {
+      "download": 3384703,
+      "bytes": 4032280,
+      "compressed": "7fb2235740e1cb35eba22308d46aca6cceae69322c6d0d4f382ccbbaf3e59f14",
+      "sha256": "76c8d9ee8a88f45dce08741c6dc7bae29de7eac6226081f67e329c329a745c74"
+    },
+    "et_in": {
+      "download": 7004381,
+      "bytes": 8017375,
+      "compressed": "991058982800ea834419dda230ce8b91f125e6dd9d015c8ec94405727586d9ae",
+      "sha256": "eb4fa5cf5a8f0907e98d4549ea75e709a8585bc753303496751a367cd200b757"
+    },
+    "et_out": {
+      "download": 7453188,
+      "bytes": 8545108,
+      "compressed": "f91927978f70c690669859085b9c19c7a006095856d0020debef326dfbeca682",
+      "sha256": "5a3dcf9fb6fefb3d3bd9088bb1a77e570eac24067c5c45e92882a07d5b9cf483"
+    },
+    "fa": {
+      "download": 3387800,
+      "bytes": 4077261,
+      "compressed": "4e54fa25064250fa130e72dd50092dc7fd685c1a941d633e08ba73c29dac1806",
+      "sha256": "f1380a167586292797fd0189ca7b103f8431462a70005603355b575b8a5c503b"
+    },
+    "fa_in": {
+      "download": 6999241,
+      "bytes": 8017375,
+      "compressed": "7ada47eaf618a31552e59e5da13bacd062d81ac8d7248aad0fb1d2b242bdfdbc",
+      "sha256": "5bf0b3eccddc5a75ebbc35cb1c071896b44a96b2342f087db6ca5a97fd2c5501"
+    },
+    "fa_out": {
+      "download": 7398815,
+      "bytes": 8545108,
+      "compressed": "342e7459ba4874ecfcc1be6ae39996a9db6c68c2f37cde3c962f463d2a6dd28e",
+      "sha256": "0706707824b1297e8a6459d79c4340a59437a82f0eba7464bb1e6d53365963c6"
+    },
+    "fi": {
+      "download": 3385707,
+      "bytes": 4035403,
+      "compressed": "0aa6af4b1b408a2292d6a99c27b9a8a74c158537d9ccc9ca4b1f7cb0f9e653b2",
+      "sha256": "3e4576a037c79c91c315f289041e9a4571d1391a176706252bf144320220776f"
+    },
+    "fi_in": {
+      "download": 7011030,
+      "bytes": 8017375,
+      "compressed": "cab8820cfcbf34858a16458039a0bd4167b7901625703b7f8b479dbd9fa728a2",
+      "sha256": "508f5e4f8af982a136364a890b9d273f5bb3654eb8ed5e3dd3d3e3aa6f8ae58a"
+    },
+    "fi_out": {
+      "download": 7457436,
+      "bytes": 8545108,
+      "compressed": "84edc33e31bc9acfd249bf62c22704d6e0f082ef06a5616501f04cd1c8aac8d1",
+      "sha256": "667fc562d64f07a5980a46cceaedfa1194b93403f3548f254c52d2c2d031cc4b"
+    },
+    "fr": {
+      "download": 3375121,
+      "bytes": 4031552,
+      "compressed": "d6d61bb1ebdac4e68388a63154cd3b838e0a003a595183e75dfc4760f6fbd66b",
+      "sha256": "ee99d0988495fd7f095a8a10b605300ba4021376953b837c2ed822fa8a4e139b"
+    },
+    "fr_in": {
+      "download": 7010033,
+      "bytes": 8017375,
+      "compressed": "df9a2333679ee259b55b17a6c3b870a6b2cebd1f1cec92476ec0bfb3e7c5ade8",
+      "sha256": "53a4766d7455e2bb6d83964880fc5afbcbe824d057a4519d25d53f205d353165"
+    },
+    "fr_out": {
+      "download": 7452482,
+      "bytes": 8545108,
+      "compressed": "4a24d437ff2209d0a3f573276ff98b6f3ea7a4313f207df56cdc48c9832533b6",
+      "sha256": "c7673dfaaf7534e480a0cd8fccbd03efd1fe449fbb0438ad630d3b3e9b173b37"
+    },
+    "gl": {
+      "download": 3377528,
+      "bytes": 4037140,
+      "compressed": "710f0caa9f5c2f6411806500f5cf38d23f6b84f8d6848e31ecfcdfac2c78aca6",
+      "sha256": "eccae5b85c350d9c102eb6b47f002ed1df1e53c3b3a7442a3dff223589230e23"
+    },
+    "gl_in": {
+      "download": 7003343,
+      "bytes": 8017375,
+      "compressed": "5dc3485e237370b51ea71dbeb5ac9533051428dff4b61ed635dd7e26c5598ec9",
+      "sha256": "66d5fc4d6bba206a17084da5b51207babe5274ee52b05dcefdc83a1aea9659d1"
+    },
+    "gl_out": {
+      "download": 7451432,
+      "bytes": 8545108,
+      "compressed": "2401c2908eca54575f60582ae89c1b4230d961b79a594d0af7f4b83e47629cf0",
+      "sha256": "0925c6c8bce4f7a9453109df1561c0977149bfb9319be72273b8859425d8a7e9"
+    },
+    "gu": {
+      "download": 3392050,
+      "bytes": 4211821,
+      "compressed": "7954e673819410d1c440ef72ec0b398b5cb2056c65b8beb13a5f7af7811c3e98",
+      "sha256": "36cc72b116cd0a98b3282cd3b33b17c42c3b74e9c4d885df5b35a7f484fafd46"
+    },
+    "gu_in": {
+      "download": 6988932,
+      "bytes": 8017375,
+      "compressed": "da725b8fb94f6defdafa6e13e7f7db656ea1e29e3d5f4607c0ec7428948c50b3",
+      "sha256": "8bad8641f69180f519ba0401605778a1e9379e3910906ac04200bb59eee7e22c"
+    },
+    "gu_out": {
+      "download": 7436269,
+      "bytes": 8545108,
+      "compressed": "3e8cdcd8c6638c82dc67aa486b7ed016c39e48f1b691a15c213436cc7a326648",
+      "sha256": "e740df4326b76118601af9094712fd2b0a82130086e2b6be55f87b688f6e2c7d"
+    },
+    "he": {
+      "download": 3377565,
+      "bytes": 4083280,
+      "compressed": "d9f054b5deaf16aa1f39e1c713f94ca84794f1421de36e8cc99bf9012ef95497",
+      "sha256": "abc45b9edc2439813e4df8c1ef949a953769ebb005a55e074e098a6bea637519"
+    },
+    "he_in": {
+      "download": 7016354,
+      "bytes": 8017375,
+      "compressed": "dd509728cfadfd89ed341aa63e60b145374b7b95bbb19817c4ee226013be93f5",
+      "sha256": "9c2581cb24acb42eabbffb9e9378cb84c4e17b3463773ee491897ee8d8617a21"
+    },
+    "he_out": {
+      "download": 7461136,
+      "bytes": 8545108,
+      "compressed": "d1b9c96bb356974c2f4d1cca8a0e83a0eb57f5d96884bcc487abb5953fb89235",
+      "sha256": "0beb732e04b9823dcf593f5271a72cafb6ac24a8a1adba5cf76733fe496b0016"
+    },
+    "hi": {
+      "download": 3403029,
+      "bytes": 4213352,
+      "compressed": "361eda6c85e461f1bfb92988467b4af79526c21c15b31f29b456bb4264abce38",
+      "sha256": "4d91739618e597a181bbfefbaad2f594951af33e5555b8c1d62f956fdd81e4fc"
+    },
+    "hi_in": {
+      "download": 7006245,
+      "bytes": 8017375,
+      "compressed": "82d1c8ff3802810100791722f37ef6d68ddb6c43486bc7a9a8928ecb3aa76ffa",
+      "sha256": "80f27210cd7d2c7b8774828c21cc1802eadf5af88561f3d0e53cb3098abd7a79"
+    },
+    "hi_out": {
+      "download": 7438581,
+      "bytes": 8545108,
+      "compressed": "1d8919d12169eb0c711d9654441656276508a2814d582eda6029e57979e30a94",
+      "sha256": "9672aaebe20b38d1e33f7770b91f1f14a0ec490ed8d0c6c9123776c4ee62a6f6"
+    },
+    "hr": {
+      "download": 3382127,
+      "bytes": 4035695,
+      "compressed": "c90c193ac21f422d76549a1bd2a8c4a538634e2f06b44df1c44c0c6edf7a175a",
+      "sha256": "faddd31f0915f7a68f83ad3e1a74635a187e3bc6cd0315612bf09d603c044d54"
+    },
+    "hr_in": {
+      "download": 7006960,
+      "bytes": 8017375,
+      "compressed": "25ea64299fcfe7e976dfc3eba371ee18021cb3a6f189664069c5fac6fc4da07c",
+      "sha256": "51a2b442700d5430279edb72999866e4043935db2cad69595ed9f37067ffac1d"
+    },
+    "hr_out": {
+      "download": 7440552,
+      "bytes": 8545108,
+      "compressed": "55b3f708f413d75574e4911b46d1c8532ebce531fda6038062a82537ef61234b",
+      "sha256": "7245dd2d9252f22d6b23f29c8ada0dd34c4b2ff71bb43e168c914a2b5e06142f"
+    },
+    "hu": {
+      "download": 3393430,
+      "bytes": 4048802,
+      "compressed": "67f9396399992d794bb2bdc08bf49fd715a9c62c780536067b3c6a145fa95112",
+      "sha256": "b826c4ab1f03525289cf21573bac0f78302f79e79870b399eb80408baba5cab3"
+    },
+    "hu_in": {
+      "download": 7015104,
+      "bytes": 8017375,
+      "compressed": "f6a22586b6f74a925be8de517162f7f64506940dab5a602761e65bb96994ad3b",
+      "sha256": "21ee9c9ef64d69fc2ad487a3e5718e860cbfbcdbce280e9860e87f45032a12ce"
+    },
+    "hu_out": {
+      "download": 7460499,
+      "bytes": 8545108,
+      "compressed": "70c56e247cdf01fa69f7f300b015953a92baf6a17d8a382b651ba48764fc7447",
+      "sha256": "a16255ce573b8c695e1556884021e8a07ec28278994133a2102fd7b37ee688fe"
+    },
+    "hy": {
+      "download": 3405815,
+      "bytes": 4175742,
+      "compressed": "b54b58dfc1e55602e7f830d53c94113f31e459f5a900a44b95239de515f64a06",
+      "sha256": "432da57ee3309d918dcf84af26c8e178a5dbb18ae6daf36783f8b50cb56c507b"
+    },
+    "hy_in": {
+      "download": 6992563,
+      "bytes": 8017375,
+      "compressed": "e7c75a35d5c60f5a46d2b5ee40d505d941ef97078fb41076be539817f8c8a7c7",
+      "sha256": "117bbd6b76409fee35c6263774ce60e37ef9d16cc3484fe059bd22477375d34d"
+    },
+    "hy_out": {
+      "download": 7440826,
+      "bytes": 8545108,
+      "compressed": "9e8f6a5f19fafb73cfc236ff33c9407323354cc711706e6140f1ca9f9d998fd0",
+      "sha256": "383e6e030d6d85c3cca53254800adcd9f6443fffb15693d66fbbb9ca72638734"
+    },
+    "id": {
+      "download": 3374128,
+      "bytes": 4023631,
+      "compressed": "2d71a8b006829ccfc8bd283b66ad8e9d395fd5c85f890c7533a7b8eed4babcff",
+      "sha256": "7cdae2fb5b294466b17bf3314c05b671d4e3d4655362231f609011d9f369e574"
+    },
+    "id_in": {
+      "download": 7006154,
+      "bytes": 8017375,
+      "compressed": "f5f5d558425ef2c9cfc54eaf6f88aa68c9ecda9facc79f0fe5d1bc58cc96c8f4",
+      "sha256": "1fdc838a19610533fbf11a19c186349a8511896d9f34f40062140f769ba832d0"
+    },
+    "id_out": {
+      "download": 7401209,
+      "bytes": 8545108,
+      "compressed": "767e4406f87f222869a85aaf5c390f61fb8e52ec4202cf1ea89450d0e7c26e39",
+      "sha256": "7deb53e5d8d1959e46db8447c0c73cf930f31c9deff1d1949893e53cc9fdf064"
+    },
+    "is": {
+      "download": 3386910,
+      "bytes": 4034061,
+      "compressed": "18da7ec66d0225f896c73ec37f58a57190805a666ba5f0375f9bfffe1e613c38",
+      "sha256": "e51c1cd6e00a62748992504623872ed609b9f6993df1c54a0e18aa5e5bc66162"
+    },
+    "is_in": {
+      "download": 7007167,
+      "bytes": 8017375,
+      "compressed": "938e134d6ed812f865dace487fae4b8cb634f1c656312c489ec09bfe68c994bb",
+      "sha256": "5bb4090663349235df895fdf5f477514ec33217627f892f4a6077d4031980d5c"
+    },
+    "is_out": {
+      "download": 7455732,
+      "bytes": 8545108,
+      "compressed": "6006255adae1c6002e6033018eedad32c4a9687cc5000d4aebf581d1ea7baf8f",
+      "sha256": "4addff46abf0c0a75ab0cb64a56ca7825caabe28d0d17ebf7af2b12ea3d0484c"
+    },
+    "it": {
+      "download": 3382260,
+      "bytes": 4035442,
+      "compressed": "728eeae1267a79d2ac5392bbd7e77035fd24f529a19302437304709011473caf",
+      "sha256": "20c824e6c2ef994eff4cd6aa4a2ca1822fb8e3d5e5853b952d005d58ade440e6"
+    },
+    "it_in": {
+      "download": 7019381,
+      "bytes": 8017375,
+      "compressed": "7159010f4f5ecaf968c3b5a3fe676ac08aac3d2fa24764cbc1ceaea129625e0d",
+      "sha256": "d5326b4c9ec98c8572d040dd50107b768435f31580c3bda96688a97c0fe134c7"
+    },
+    "it_out": {
+      "download": 7459229,
+      "bytes": 8545108,
+      "compressed": "2bc89a66c6c9c599b956e4d98c8f71e56a98c2a238d27751a97656819fb169c9",
+      "sha256": "36b31ae1c92ad9f2a7938fe7583ef2c870935e4280ac91850dcd1c164eb08cd6"
+    },
+    "ja": {
+      "download": 3390188,
+      "bytes": 4020900,
+      "compressed": "1ff367141e9bea9ec113537f80625050cc4c384ec892ed69eb4ab0acad2b2f35",
+      "sha256": "e4e428f856cd12bcced8892f8d2bfc7922be6e2e449cf852fe590b8f456a8fa1"
+    },
+    "ja_in": {
+      "download": 7017503,
+      "bytes": 8017375,
+      "compressed": "bf8ad22c849a9dba140421783f6432d2a3ba9414dac5ab67e39d74d58d2e8509",
+      "sha256": "5555d8b5f1774f85584238e545291b5435a0b079e27262956688296bf750f90f"
+    },
+    "ja_out": {
+      "download": 7403329,
+      "bytes": 8545108,
+      "compressed": "9ec620aeeb811007208c7bad026794727577853804ef3bb2d53e086eabed7391",
+      "sha256": "1c43f5c9c065619cceeea26b6d7df4fd456914567a30e20e304ae9eecf5d378b"
+    },
+    "jv": {
+      "download": 3369059,
+      "bytes": 4015667,
+      "compressed": "eecc1656dbaced7eb580083beb1207ca941224e8579833f9c702feaa16d7fc35",
+      "sha256": "a3afaa4433d92bd6798c3f3f45be59d81f62e34c7925c40f8d11102b1a4dc5f8"
+    },
+    "jv_in": {
+      "download": 6999443,
+      "bytes": 8017375,
+      "compressed": "63e596f40c403e27ed871789d9984d80efecef8c7ba40756ccaba0f4e8f9dcf7",
+      "sha256": "9c87a03413e53e22150abceec005e1b431059cb0521bc310d319ea88fc317ce3"
+    },
+    "jv_out": {
+      "download": 7398668,
+      "bytes": 8545108,
+      "compressed": "8d09fb28c8bdabb976b060a4be5a0ef83a48cc21aba9cd45c9d58836d2e65877",
+      "sha256": "c7c77d1a15f81c22a424bd5250634c4cf94a2f2a3d4a120145eceb9180677b0b"
+    },
+    "ka": {
+      "download": 3402812,
+      "bytes": 4301187,
+      "compressed": "1959d48eb6a84c37f7966c692a84d533f071c84123e8515475f163be83b08199",
+      "sha256": "9529d1e89a6744e272e8eb321644ada72dc5446cd0a3a3a2c082383d1533e95c"
+    },
+    "ka_in": {
+      "download": 6993384,
+      "bytes": 8017375,
+      "compressed": "6bb607a8f5d789587015068a94fbd0cf6fcd41d222f04ebed23e8cbddc6719d7",
+      "sha256": "7b1e33f06c65773779e10cb6279d39e7cdd9d5283a6920c6aba136c5cf19e8fe"
+    },
+    "ka_out": {
+      "download": 7437504,
+      "bytes": 8545108,
+      "compressed": "fc65ed3016a7f6cfbac459b47f9cc3e8f4b82fd2dc50485446d6d2a3a264aa4e",
+      "sha256": "6a97feabcd9add889b95503fa7637f9182e854cde9907cb862047a8f7ca65b61"
+    },
+    "kk": {
+      "download": 3404135,
+      "bytes": 4164229,
+      "compressed": "2c8a77debb7805aa25e3acc3d6f0f7c79eefebf4f75d06fa05f1fa65c04b937f",
+      "sha256": "89e642212ecc687fc92816a3f6162c719bceb0964531c4d8139f7ae8cd47d90e"
+    },
+    "kk_in": {
+      "download": 7006090,
+      "bytes": 8017375,
+      "compressed": "5231b97efb1a2a9ee7160cd18b3d2547b507648f49df77ae74c1669a6360a1e4",
+      "sha256": "f22135d7a600e9bbf4f44785fff3b053e20b7acb1913aab735ccd2028b443d43"
+    },
+    "kk_out": {
+      "download": 7400285,
+      "bytes": 8545108,
+      "compressed": "517cefe54125f9fe8f445956b9ab8598f313b64ec30ce769bb5d8440649de4e0",
+      "sha256": "ef9b27b0c136f82fa3651247af72efb7ad9bdfc6d30751ef135955aae63f8418"
+    },
+    "km": {
+      "download": 3419899,
+      "bytes": 4321660,
+      "compressed": "6b6fead6c2a50d4382cf690dc6b9d554235d2989cf7e5c59961c8a64edacec58",
+      "sha256": "935daa0a2eb667d45545de3e2af10670d61231c001d9988a9917ff845d0fde1a"
+    },
+    "km_in": {
+      "download": 7005980,
+      "bytes": 8017375,
+      "compressed": "a6f7e060c5837e4647ba43ac07df16045efdfe8b61cf487c832a81b965f398b0",
+      "sha256": "b02bd90e5b35f1c0e6487652adf967851c007f95907a5ca6d2b598b463d1f167"
+    },
+    "km_out": {
+      "download": 7436735,
+      "bytes": 8545108,
+      "compressed": "fdb4c60ee7aea062605a95699b9f18da88611c3d9adba4f88b994b22a20f60ff",
+      "sha256": "42a93a18b7e4c4f5d569b0f0d65708c46864e0782036c54e17e33e77358f7595"
+    },
+    "kn": {
+      "download": 3396591,
+      "bytes": 4302792,
+      "compressed": "3c6b25c660112ec576f6a416615cf0e50148f55df70d4dfc55852eb35c089482",
+      "sha256": "1a9cc2e74ecc891a698d6ae84150c4b3114e8e009bceda751c02a5c03dda7165"
+    },
+    "kn_in": {
+      "download": 6993443,
+      "bytes": 8017375,
+      "compressed": "23e9f6ca214d6912926695363580dfdc84d1926255121b657af542d1f8499cee",
+      "sha256": "e7fc30a99deeda0b5dc089ecf33aede79fe0819668bd5075d10be17263848e6c"
+    },
+    "kn_out": {
+      "download": 7398539,
+      "bytes": 8545108,
+      "compressed": "9dc579c3bd7ac91fa31aad6f39950b21aa5221035f31e68a3dddf75cb2d86504",
+      "sha256": "9c7fc0c08a101a754e755c12e518da6622614b9080adb95f76be0f6137d607ea"
+    },
+    "ko": {
+      "download": 3385690,
+      "bytes": 4030973,
+      "compressed": "b98e4ece7a44846edf5d50cae860072dded40af95c4bddc248e41d298cb68755",
+      "sha256": "29ed50798b815f4a3ed871a5b8755367417fc46b571fd0a77d2718871bd7760b"
+    },
+    "ko_in": {
+      "download": 6992363,
+      "bytes": 8017375,
+      "compressed": "7ebd1284df8b400b398f9a43e16c989350bac0892f358e0d941761e69d4e3c83",
+      "sha256": "327e92b586a31eb051970fc0bdbe29fa0e9a9e66c49c631e1c405c1224f970d2"
+    },
+    "ko_out": {
+      "download": 7397950,
+      "bytes": 8545108,
+      "compressed": "a467ee11b9a10a9fb939b10bac33e8a9ab407d5aec4fc7382b53f039cad0031f",
+      "sha256": "a95dd7a451a59c2b800e876f8d6a8ff32d0150206523ab62258f6ca3eb4052f2"
+    },
+    "ku": {
+      "download": 3394550,
+      "bytes": 4078329,
+      "compressed": "04541d3caf0c99097fb85046f16fc621d1976f87ad975f2fe85398633cf56d41",
+      "sha256": "0e8a105040e4ae7a5c04dbea5e57151c245434a722f946ff7730980e6497f601"
+    },
+    "ku_in": {
+      "download": 6996873,
+      "bytes": 8017375,
+      "compressed": "21aa0d16a11196ea65a7d561d3154b2f0a2b08f798a114e947a07ecca18e8ea3",
+      "sha256": "5d0c7b25661e91ddef8d4b4665e1c57ae38614663f46d3c478e2ed5897113a6f"
+    },
+    "ku_out": {
+      "download": 7399638,
+      "bytes": 8545108,
+      "compressed": "1665624e6a3e2a142a38e06d3dcf821f7effb660abb4585cfb9e31dfce9a2518",
+      "sha256": "ce2af596250dbd01863701b9784d5d3f4bed113fe042459ee564c6e72792fb5b"
+    },
+    "ky": {
+      "download": 3408270,
+      "bytes": 4181487,
+      "compressed": "f3c99b353d9e3fe4ce14201fc0488f0e3ec96a4dc6e6fcd9aff9d9154c834524",
+      "sha256": "9bdac99d3e25663acc62a8b98eed012010447d102d32682621d571d7938bbd70"
+    },
+    "ky_in": {
+      "download": 7010168,
+      "bytes": 8017375,
+      "compressed": "e679fc443fd058161532c1fb960f38b93ba23a5ae8fb205f85cf4cc67081bb67",
+      "sha256": "8268abcfccb09e58af2c25014d10ea59a625b46ae2587048c006d36bb4cb52e5"
+    },
+    "ky_out": {
+      "download": 7398709,
+      "bytes": 8545108,
+      "compressed": "62b13a9e22eb133392a8d3141a68ca1ad83291a7bb0dd0a81bca637206657b7a",
+      "sha256": "441a828cbeae200156677c1db81c42d03a65ae4dde84ed0e142b9e0714be4d41"
+    },
+    "lo": {
+      "download": 3415249,
+      "bytes": 4297702,
+      "compressed": "5ce58c010a99e1c4111cefa0638c3608a1cd6ebfd6b4a63bd57ea34caf4b2f90",
+      "sha256": "6da003a3938c7c6f57a765f5e4a8cbab3bd735dea03d60bab72945a2067fd133"
+    },
+    "lo_in": {
+      "download": 6996360,
+      "bytes": 8017375,
+      "compressed": "1ac8e4458e39eb04dc34b09dd0fc663fbb6864364dfe268f1deceb865aa6aac3",
+      "sha256": "4065f800df11ea41c6bdb73646cb698c52b1cc4d3bc862ad0ac6d583a01dc864"
+    },
+    "lo_out": {
+      "download": 7429619,
+      "bytes": 8545108,
+      "compressed": "6a5597a67dd83df687777b51e40794b93039dd17ca30d1da3157d3735f6bb8e2",
+      "sha256": "b1d1b2bbc3e3efaabd5f43a983fa73acd7dbe2dc8d3160bb8112440059305579"
+    },
+    "lt": {
+      "download": 3385021,
+      "bytes": 4038333,
+      "compressed": "d78380a63bc7a7021f13070595cd0ab19f4ef15c959d9314ec9ab16a543f56f3",
+      "sha256": "5b1b799029061340d54e921d4798847a80e96de2f54c943413a4ab44f63454e2"
+    },
+    "lt_in": {
+      "download": 7009186,
+      "bytes": 8017375,
+      "compressed": "ba958f01daaf74cb51309caf6f3b17be85a442cf6b52312d687de26f5243b7c6",
+      "sha256": "a009626b6e3a0ed2a16f533896b87e2a75f7d21591efac19742582ac74e62336"
+    },
+    "lt_out": {
+      "download": 7440323,
+      "bytes": 8545108,
+      "compressed": "8f14825e3d4b78495b49a4a6d734fdc31ad8a055093a33dff9a1a0cafeda8997",
+      "sha256": "de165f68db666ed85a5f27252d9ffc587b788d91e99686676fa088e308f6f170"
+    },
+    "lv": {
+      "download": 3386453,
+      "bytes": 4044211,
+      "compressed": "f3c1d73c82b9cc93c0965d98eae778f557ef6b32189745746baf238c6061d4bd",
+      "sha256": "89b27af1403197e498da7bc32bb4f1f2c8fca9a48154644b94dd5251d60e62f1"
+    },
+    "lv_in": {
+      "download": 6991830,
+      "bytes": 8017375,
+      "compressed": "a67746fdaa3980eedbbab3db898edfe23400c447488a0a4986bc080a0e9d151c",
+      "sha256": "bb2a0845a3e835cccad6737be9d78518b2a40719541b3341839914f61ac419fa"
+    },
+    "lv_out": {
+      "download": 7439114,
+      "bytes": 8545108,
+      "compressed": "5738768ae7e6cf269120f5f698175ef962409b60f6fe8100a6726ee247e7937a",
+      "sha256": "b28aef41596a995520d252be3f1010f3aad869b4c3ca059390ddad3fd42543a4"
+    },
+    "mk": {
+      "download": 3401900,
+      "bytes": 4173342,
+      "compressed": "f1853d02f6e558682a6dd760b0ea05f192a6d5ae6f681bef5d2de371eb1aa9ed",
+      "sha256": "e2afa2884c9202960190574d983ce2dcf836daccdc6c2bc877b20e9ed8543c38"
+    },
+    "mk_in": {
+      "download": 7001455,
+      "bytes": 8017375,
+      "compressed": "f65be2dcb8070a933a580dde4da7f6b62c21a319d1649e68eafff9fe0e0b2878",
+      "sha256": "60ed86cd5448c1009031406179a68fdf2770d90f9d4bb8fcd6b9613731a83583"
+    },
+    "mk_out": {
+      "download": 7437898,
+      "bytes": 8545108,
+      "compressed": "3be386051d88860fbf09e2c10a122ff3add5d765b34ddc49ae50858f1274d41b",
+      "sha256": "ccae5b0acca58c2fc376cdb6b6af652cdd5f175ee7f55b40630096a82e10357a"
+    },
+    "ml": {
+      "download": 3395453,
+      "bytes": 4332744,
+      "compressed": "a6486caec9f3c8db177854dccd94d99d00a8ae27686fdfa9f06d91e811c5baed",
+      "sha256": "5cf75587fa3431d9fe0ea525c0ecb5dc4dc76410c8da0a9ebdae0b080ee096f7"
+    },
+    "ml_in": {
+      "download": 6999399,
+      "bytes": 8017375,
+      "compressed": "cea9c4be6eadaaa34c8060a5bd20ac07532d85737ea7fb3c6ced9408fce8da6b",
+      "sha256": "abedd1b4c375e985328e3913aa0a85dc8231a677bd28fa91eea8a0f013f364da"
+    },
+    "ml_out": {
+      "download": 7398829,
+      "bytes": 8545108,
+      "compressed": "3fca5785e701359a1b91998da1af53b450869c4cb65e88faa8ae03d7575e2b24",
+      "sha256": "4426665cbce3b37d3ed2bed91395332a1277ff91be702a300026055147c43c12"
+    },
+    "mn": {
+      "download": 3391663,
+      "bytes": 4109468,
+      "compressed": "35208542bb625d1afd37b044dfacbba2ef350760cd0c7f34dd1720b3e820e534",
+      "sha256": "852b6b1d7a74bf64f9574bb0faa1b9662b189c564fe6a5420c74fa59e3ee9f4c"
+    },
+    "mn_in": {
+      "download": 6980201,
+      "bytes": 8017375,
+      "compressed": "ba70f083bb788e69720608815f56e0e907b9921e2c23b84f22beb63f3685789a",
+      "sha256": "d534129169a1c09774c9d896580208daadd94c5d95723886ecbf26b2a0734ff7"
+    },
+    "mn_out": {
+      "download": 7438093,
+      "bytes": 8545108,
+      "compressed": "0b624f6b07a4e13c819c32bbffc87dff63625e477cc0c3aef884dd721c8e81b0",
+      "sha256": "bd0c2af2f25ace814043507812d009590c78674eb12e5d612b1483c17abb36f8"
+    },
+    "mr": {
+      "download": 3401585,
+      "bytes": 4255157,
+      "compressed": "6bc009d32213874055cba2c3f89dcc1d142a67c187bc23382b9b1ff8cc9fcbc5",
+      "sha256": "4110e5f7beac6064e83d48a854304f713d2e5e92026209a0869666d49452aca3"
+    },
+    "mr_in": {
+      "download": 6991631,
+      "bytes": 8017375,
+      "compressed": "f8baca72e96e7124f22ed50bd9b6a6b79c9acd32e1450e6a19ecf4fdb5f1bf8a",
+      "sha256": "61b2e2415a0e8b794d6aeb4507bab64dbbf0d1208d6fd0c3e12d140a829ebd7e"
+    },
+    "mr_out": {
+      "download": 7438991,
+      "bytes": 8545108,
+      "compressed": "077106087fdc0e138087df497f0447ebf78d789a324d421525a10edcf59c3c58",
+      "sha256": "aea156d913b7e6dd05ee2414f5b879ca58cbf1159b7a7e1754fdeb8690ccf0b9"
+    },
+    "ms": {
+      "download": 3374283,
+      "bytes": 4015434,
+      "compressed": "9541d55f7658d96472cea286c2d48a89bc5796bc1190d5980b1882096ce13d12",
+      "sha256": "1800671d3164943be09c4d91b387a86faac9f16b0ce782e547d60be5cff57963"
+    },
+    "ms_in": {
+      "download": 7012281,
+      "bytes": 8017375,
+      "compressed": "e418b3f2e3ee0f664a166ad17d50186fef133b5955245a4dcc08ecbc18085338",
+      "sha256": "228d6cf0a1617da6b7201162f2375854a64ad4b1bc75892c814ac1a7ae519595"
+    },
+    "ms_out": {
+      "download": 7399537,
+      "bytes": 8545108,
+      "compressed": "42922f3caa060e83ff968969f9d44b829daa52ac9948e4630db62a8acb81486d",
+      "sha256": "1a6a1f8f77027cb76a47c0c873eff157fbdec0e62be55ea35fde53ead6b01dc2"
+    },
+    "mt": {
+      "download": 3383308,
+      "bytes": 4015025,
+      "compressed": "1feeaa43ad2ed620d85095d69194e93adfd3952b892ee58efd3aacf4e277e547",
+      "sha256": "b866cd0796b06789b5f4216c0ae180a43d0c2d35b64364c7aa6b7eebbbaddd9c"
+    },
+    "mt_in": {
+      "download": 7009613,
+      "bytes": 8017375,
+      "compressed": "e0078a17a64397c85657bf087089e3472adb3ed0d46dd3b7ae2af69b6e055358",
+      "sha256": "bbc3f1d1e13dbd5db29daa7a59617cc0ca9768e6aa9bddc767da6668f8593a2e"
+    },
+    "mt_out": {
+      "download": 7460085,
+      "bytes": 8545108,
+      "compressed": "e0248531e5a7510d958778752a82506bce4b34df6fd617bc736e88311f5b8d19",
+      "sha256": "8244ec0e800e24b6a01d3331985bd45cbfedbd25b28a8081229ab220533c64a3"
+    },
+    "my": {
+      "download": 3334082,
+      "bytes": 4232004,
+      "compressed": "6ee24e0dbe1b5a52d501b4bd3a853191c553a3d6df928cc2c2bf19576930bc5c",
+      "sha256": "7d86f1adc4975ae30d454a2102e62c9a368afb47623957f4bd881b3e2c83ab15"
+    },
+    "my_in": {
+      "download": 7013414,
+      "bytes": 8017375,
+      "compressed": "21ef5c2ae0cdf37dea59c3486e75160d4fe24447f144f567c736240d271f99d0",
+      "sha256": "f8933e01968bc0cfdeb079a352b0abf337305710247609ccba3b9009c648e3ed"
+    },
+    "my_out": {
+      "download": 7442684,
+      "bytes": 8545108,
+      "compressed": "b02f57d88cb458c33441866e75f1d0e26b31c68d3318c246ae8368b47f2ece08",
+      "sha256": "ff543e51e6e3ce0e7a708f2cfda4ab0b492f95b8075cad27ed2e49a91135253f"
+    },
+    "ne": {
+      "download": 3403907,
+      "bytes": 4260663,
+      "compressed": "abff2c19d9eefb166f5162d0845adb97cd84a492723d9bad5e737495a766ad49",
+      "sha256": "afc89742be0ead762727d902d43487dd6bb005e676e48c9cc94593b7ffc6c257"
+    },
+    "ne_in": {
+      "download": 6997796,
+      "bytes": 8017375,
+      "compressed": "338f953470136c1ed87c6dbc782e3155023cb17e62ab7e1bd1d238a6d112b8f8",
+      "sha256": "2a1b10da1122921c56b4d7eddad2929a2464cfe7efd5a0fcdf2cad853210471c"
+    },
+    "ne_out": {
+      "download": 7435864,
+      "bytes": 8545108,
+      "compressed": "112ae000c765532b054b67416c5520506d375b35cce167a1781e27f90e813d18",
+      "sha256": "f74058f438667a4bf6eac5320fe1bda9878e2f6105dd347f6c8e98249bf2b39f"
+    },
+    "nl": {
+      "download": 3381864,
+      "bytes": 4027684,
+      "compressed": "11e4bd63b1479ddb392a3aad91561725d3bfda65dbd3124fe07233c5c98364ac",
+      "sha256": "5afb9a7a0d14e8d8c100cf75512c6ca96a807e307efc6d79f635dc9ab74a458c"
+    },
+    "nl_in": {
+      "download": 7014683,
+      "bytes": 8017375,
+      "compressed": "ec22abd25caf308425b7732896624cb06d701266eec8790d632933f076f610a3",
+      "sha256": "7095f0a6e699faaa81395fd01df6bb1cb46a9caa3df2860a9bf48aadf8c46cfa"
+    },
+    "nl_out": {
+      "download": 7460399,
+      "bytes": 8545108,
+      "compressed": "fb28fabb8d056606c46918f1089389bf7a05a22abc2b2f5c72d2a96a271c22c0",
+      "sha256": "26656a1216f1a34c2316a51aee24867e3eef443e110b2e68be29f9869fc4dcae"
+    },
+    "no": {
+      "download": 3380034,
+      "bytes": 4017989,
+      "compressed": "c7aed085c24e3a5ae9c60f9e73e53fbf3460a23ff12be46cd4ad0d96a7ae5fe8",
+      "sha256": "6f51e415b881e6bb12c310083e89df91b86d1bba2d32959b6c9f97f671476bef"
+    },
+    "no_in": {
+      "download": 7010545,
+      "bytes": 8017375,
+      "compressed": "ce62448e58b793445ddfb01dd860e4e129cd952e6d58cb31df1697c4b81d2313",
+      "sha256": "7f3c703e7504b32025d05a0bc0a613620729075bb5dd7d90bbb872c9db197ef9"
+    },
+    "no_out": {
+      "download": 7458621,
+      "bytes": 8545108,
+      "compressed": "a8229c1c336d2391733a0b5223f62e297c2bcacefcfefa487325a3a8d08fe7fc",
+      "sha256": "82dcde9e72b1b3c80cd5f7892daa7765c1eb3d14f6bbf3d107d2adb2053050f7"
+    },
+    "or": {
+      "download": 3410192,
+      "bytes": 4265281,
+      "compressed": "b1fe095dd5b87a3c235c0080e0028ce6a9c89747f8df8ccb7481c639a319b838",
+      "sha256": "6fe24d5d0f314da6005e04d2c3bc62dea5fbf2a924280f307b4bd1922d36f9fe"
+    },
+    "or_in": {
+      "download": 6990995,
+      "bytes": 8017375,
+      "compressed": "8ab580095fd633dac22b685224be91307a3d460874543bf48e893c465cd5e213",
+      "sha256": "e11dbb39db2c0cd1d7a8cf0291342751b7f513a68cff6be441ef1e4e6729f91d"
+    },
+    "or_out": {
+      "download": 7396038,
+      "bytes": 8545108,
+      "compressed": "f6c5a1b6e7e0aa40e7646ee23b17a3ed9c8ef5a0a45f069dfe57336ff6c96015",
+      "sha256": "b20cbeaedc043dd03d6a788bfc3d5762ddae006c6560a8f5ba11f2a338feed47"
+    },
+    "pa": {
+      "download": 3388779,
+      "bytes": 4180980,
+      "compressed": "42c643c5b644c12dc0ba22bd50f1e091d17e01de342e598384adf79d2f89f80a",
+      "sha256": "a72673908eacc51ca27ca6e6047b66ab4b02e94d6f538620e1150f30836d8566"
+    },
+    "pa_in": {
+      "download": 6986550,
+      "bytes": 8017375,
+      "compressed": "1e405e884e2fd78812b723c97bb49ab87807940954a396565206892792045ed2",
+      "sha256": "a50fd7e6412e95025981a3b0f8f8cbe479c6bc814bab2767b1a5b1c8b7982290"
+    },
+    "pa_out": {
+      "download": 7437529,
+      "bytes": 8545108,
+      "compressed": "c4fcbb3f58495e1a42f0147db3cb2aa96ae83f04c9d077b39aa8eb7103d3664b",
+      "sha256": "1dd8b7870d823e1219d677f1a661a5d18f5b9f74f292ce4f1249c327654dd8d2"
+    },
+    "pl": {
+      "download": 3386460,
+      "bytes": 4042257,
+      "compressed": "3ccffe189d7455fd5668598f04297dfdc4cb97b8245a14164cac5bec14d2f870",
+      "sha256": "3cceb95b31c9f2290dd0e1c566c86b1235f0618dfbeec356b8540cc1d693f1c6"
+    },
+    "pl_in": {
+      "download": 7015779,
+      "bytes": 8017375,
+      "compressed": "e82fc8ad2cbb94d491008fc929cc700ec44c20b5f3ea44628f7fd93d974a47af",
+      "sha256": "70592b3e300e82f8fd028f918547177c54b8a3df90a3b0b86d093d7ec12aa3ce"
+    },
+    "pl_out": {
+      "download": 7443220,
+      "bytes": 8545108,
+      "compressed": "8144e3d18d42bb65d56d0dcd8fe443fe4415093386363f059f84b1990687e83f",
+      "sha256": "a0804dd1f489ca3a530ea02942fec2a2c79d87640ab80b4c3a4893f2d3a5f1be"
+    },
+    "ps": {
+      "download": 3389734,
+      "bytes": 4099245,
+      "compressed": "2e36d95f610cfc1757089955c17302d8e32c35dadb76e51c6f138a756cf1c356",
+      "sha256": "611ac0db13e6fd58a1d79317da2a43ea0009603998b951b88e6211d3b01fe0d2"
+    },
+    "ps_in": {
+      "download": 7001597,
+      "bytes": 8017375,
+      "compressed": "ac932c0351449ad8ec78360dc376598e23d51bacd48e0b582003a40c4a18708b",
+      "sha256": "24e952262ce740cb97e9c9eb1768fbdb47e847e21d70b94649f31d19cb58fe5a"
+    },
+    "ps_out": {
+      "download": 7436460,
+      "bytes": 8545108,
+      "compressed": "ae0ef374910865ba1ea2735825e9927def026e647fb0b7e10c5200df134fb398",
+      "sha256": "c9aa3d7ae64494cc6ee1165223073fc536ff082175faf2d899252e69f030ff8f"
+    },
+    "pt": {
+      "download": 3380506,
+      "bytes": 4038966,
+      "compressed": "ad5524f92d88f98a86a1dc075e95ee1436fee374484844f53730fc1e04922235",
+      "sha256": "c17016d5d06a120028e41d8242ff6abcbf10270bd26771af193dd0958d2e541f"
+    },
+    "pt_in": {
+      "download": 7018898,
+      "bytes": 8017375,
+      "compressed": "549e5cbaee710663cd58c119be3418f218cd1cc7683a198038b124779f4a92df",
+      "sha256": "1d54d813035c22b439d6a70aa7f5817222c87a8a39f7991bf949b64cecf65662"
+    },
+    "pt_out": {
+      "download": 7459707,
+      "bytes": 8545108,
+      "compressed": "23c5c3123f10efb1a025658994cd70b1b6b8388918509a49971cc972a7048ce7",
+      "sha256": "f1ad4240f36b8219387e2f4729e93598b387dcbc3eff78c8dc6ed3188d296785"
+    },
+    "ro": {
+      "download": 3383101,
+      "bytes": 4034402,
+      "compressed": "d5b9337b6c9b0ef012f92248419a062b478b798956a00472713a03f7bc79deae",
+      "sha256": "3c20013d3c1d62086f2deb34df5671dd526fdfa4b10b56df1ae1c24776c945d4"
+    },
+    "ro_in": {
+      "download": 7017321,
+      "bytes": 8017375,
+      "compressed": "268664dcace209706d0b16633ce16afddaa0c6be4984e8d8306d4e068edf9fd4",
+      "sha256": "9e2ffdfbc4bd73c65389f24ff1dbb2918ea1d4cda958ae4469365d3b43f3b52a"
+    },
+    "ro_out": {
+      "download": 7449489,
+      "bytes": 8545108,
+      "compressed": "3ae647a69a14006904c4e3370c24d230b5ccb9a3995446ecb23374a0b70ff4c9",
+      "sha256": "78f6ea3abb9879f6027988e895102755f0991cbf62a36579bceb51c74bf19765"
+    },
+    "ru": {
+      "download": 3397292,
+      "bytes": 4147662,
+      "compressed": "b4041eddecad60c93b49ed906a7a3864a6c6d42451f3082aa15a4e2a1e8d3ed9",
+      "sha256": "ce67b4c66ee0ca4bb98ef5188534849d27f5802efb6aee958be1176442cd5fe0"
+    },
+    "ru_in": {
+      "download": 7020295,
+      "bytes": 8017375,
+      "compressed": "7de9485f525ab82d7eb09cd00492aa8705fa763337df9c064e31ffeb4a0ea332",
+      "sha256": "c55ef0fa6ece29f7b5fc34d498dceb506f888c2e7834925ddf7b19ed05e0f8a5"
+    },
+    "ru_out": {
+      "download": 7472329,
+      "bytes": 8545108,
+      "compressed": "6b6160a7bb3071c0281c5c064c513cce7ca57cc4c08758d91f77141819f72c7b",
+      "sha256": "1bc48625a2e6e245491096a8cc566f0f0f84e1990beebeee82eb251f36796fa8"
+    },
+    "si": {
+      "download": 3400159,
+      "bytes": 4240940,
+      "compressed": "54b5cb919ea8da564a5f5580b95ce9ca832065c410b64f18618ef19e238e09f4",
+      "sha256": "30e6ae2e7273da51fdbeca961fb691ec4f03a0bc14456dd403606c889b707f8b"
+    },
+    "si_in": {
+      "download": 6970604,
+      "bytes": 8017375,
+      "compressed": "add8420f67f243ae1026dafeb188e165efc0a237e9ec1c8c7f31522c151bc859",
+      "sha256": "84caf37ad61858adc57c1e7d13b4a265f0f34a7c5b4945b3a87a4c4833246815"
+    },
+    "si_out": {
+      "download": 7396488,
+      "bytes": 8545108,
+      "compressed": "2733a269b7e7661c86a6ba7b143fbe578f568c5b986193e3e97d6c2a7b02e856",
+      "sha256": "03249f2199a46099cd95270c037faf6e64b0acd5d0b03d22ebadbea4736e325d"
+    },
+    "sk": {
+      "download": 3385979,
+      "bytes": 4037543,
+      "compressed": "975473fc544e421830eb13fe68bad88db7a61f7dd6763515062ecd766e9888e5",
+      "sha256": "9bc882dfe1d0636b5d1bf527aa432c80bbd9394f3d21cacb06c06fd413be9381"
+    },
+    "sk_in": {
+      "download": 7013771,
+      "bytes": 8017375,
+      "compressed": "6f71261f048623c7c859f2f47a854b14f5e2a25e8bbbfb0bcfda5f4cef1bbc6e",
+      "sha256": "32cb59f6275a9df91dab362fc629f043aa7a9cd88fb537c66442c059cd03c034"
+    },
+    "sk_out": {
+      "download": 7441522,
+      "bytes": 8545108,
+      "compressed": "967261b41a6d37ba9d6532d3795e50ea57f76ddf6a60dd74cda1c6c9af6a3830",
+      "sha256": "b74e0d3513f56078fd7ac745cf27405a711a22cf4a817ac6ffc9b0153059b52b"
+    },
+    "sl": {
+      "download": 3380524,
+      "bytes": 4036402,
+      "compressed": "696b6770e3502f198fd046bd71e86444bc8da1634dd6678521b129aac32c02be",
+      "sha256": "63a1dcfb81fde505c942c69b8737b7e3b472e2e84c0c0080c3eed862b1a96abb"
+    },
+    "sl_in": {
+      "download": 7000951,
+      "bytes": 8017375,
+      "compressed": "cd67d7ab356c113384fe8634cd6208f856d05b449c84b60869ad837e4a8a28a3",
+      "sha256": "7470ddb31c0352ffef844c8822f78327a5305df6d3143349b577eb40162a2fbb"
+    },
+    "sl_out": {
+      "download": 7438624,
+      "bytes": 8545108,
+      "compressed": "ddee604cdd3c89d3e7b627353ccfbb99d68f87050d0c54b396dcbd9315c59763",
+      "sha256": "a88903afd15e4f81f324578aaf9b817a893c3efa7410d14d66c797c953970d55"
+    },
+    "so": {
+      "download": 3379146,
+      "bytes": 4034120,
+      "compressed": "145b0535b46587c0f192504c904fe436cb46a0039090ecb1859cac0d5f7ee8c8",
+      "sha256": "fcb5278dd10e13460e2a7d048e06c0cf1fa0e9d6d2ab11bf1cb399b3723b8bee"
+    },
+    "so_in": {
+      "download": 6988760,
+      "bytes": 8017375,
+      "compressed": "d68ae80e7d01545217fbd60e46e307ba2b87eb485212ab0a682ea849afb377e3",
+      "sha256": "bdcd19e423a48c630dd79f0c68eb5897e5e60254f87bf86e326a1e21146a1cca"
+    },
+    "so_out": {
+      "download": 7456041,
+      "bytes": 8545108,
+      "compressed": "a99b4b3f3a832dc28ad812cdff50d954b5ab408edb78886a5728d509fabcdb1d",
+      "sha256": "ae1eb6cd4e5aca9cd1c8c6a80bdab29a41ade67e3175fb77d82dcf26f16a4546"
+    },
+    "sq": {
+      "download": 3382852,
+      "bytes": 4039200,
+      "compressed": "b14b1b50d7defb2dcb19e3ce7c69639ce68f80dc38f8ec0d21ef8757ae7c4bc4",
+      "sha256": "2bd646a1d82a08c0fc9ac1a413e18f388bcc4cf64c4873411f81bc61b597e30f"
+    },
+    "sq_in": {
+      "download": 7005426,
+      "bytes": 8017375,
+      "compressed": "6e4cb987c945f367ba01fce663a78e6826e0583ee1265f56ae669ba52361e482",
+      "sha256": "b0f4df7bd894a42e94c39766cd55c909963c2ff8c947db880d3d008344a2703d"
+    },
+    "sq_out": {
+      "download": 7435064,
+      "bytes": 8545108,
+      "compressed": "8c0af084c93b4321d6ad448755cde2a59d75ae45b6df9597c14217a57b0f868c",
+      "sha256": "979cd2770d7ba2d457475f1ea45b1241d790dc4b9b4644f633b34f87f748e9d8"
+    },
+    "sr": {
+      "download": 3392950,
+      "bytes": 4104102,
+      "compressed": "84699322230851d4f709873b5ae1dfb752b8513f80d4ef84b745ca871fae7ad5",
+      "sha256": "2d883130afa874f585a4a26358f0ddeddf357e7094e644bd93cfee2377846728"
+    },
+    "sr_in": {
+      "download": 7018944,
+      "bytes": 8017375,
+      "compressed": "095d75bdea45981005ca43f9ba65ebb035723e1538e9b657592a0b75d3de8c27",
+      "sha256": "be5c4d130dcbdbfa13104b001a914bade4c30c46a0213290361c94cc5179d46e"
+    },
+    "sr_out": {
+      "download": 7453140,
+      "bytes": 8545108,
+      "compressed": "30060c0add0e8992e84cf1fff579f526f7a15f8d526a7abf6b6480b6f1b1560e",
+      "sha256": "03c619cc12f0b518cf7404bd05a14a3d85a00dccc0a377d306f721c58eda32f6"
+    },
+    "sv": {
+      "download": 3386586,
+      "bytes": 4028314,
+      "compressed": "f00663b3bad07d0a1a0d5d924e54bf4832550be9e3ae70cc251164c77b6f1d4f",
+      "sha256": "b40921b7bb80611880b0e95775efc9b746f5986d99d08453dc0c920c94fbdb77"
+    },
+    "sv_in": {
+      "download": 7013392,
+      "bytes": 8017375,
+      "compressed": "a8848e3bcbdff742e7f098f7235a771d96b357a377473f854a5de9796decdcda",
+      "sha256": "7b81e5cbe73f481c68b0b95f61a602c7e335db5e58de21ed20d4c8a961042cd9"
+    },
+    "sv_out": {
+      "download": 7459740,
+      "bytes": 8545108,
+      "compressed": "2239d8db93296a113f84f4c012ff03a5a5ae00576ac043a7e38d766212edadf8",
+      "sha256": "927a76ca2cf7c30b17caf0882971928fd6bbfacb13c823c7a06cb10a51aaa954"
+    },
+    "ta": {
+      "download": 3396960,
+      "bytes": 4328850,
+      "compressed": "45d16374d3617e8913857df7e593417acf3c8f01ff0a954dcb56635f9edb2ac5",
+      "sha256": "4fe2a4f2ca4721ef2846c57bf84fa268a256da4efdbe6710410635f10a9c7959"
+    },
+    "ta_in": {
+      "download": 6996051,
+      "bytes": 8017375,
+      "compressed": "51ecd2f0f3ca0f25df4170c712f9cda0729408f9f82143225e3561afaf2f008a",
+      "sha256": "7bea0a25dd373d75a186909b4a9eaae5170ca4d5b1a47092b5271a2e3bf9dc06"
+    },
+    "ta_out": {
+      "download": 7401013,
+      "bytes": 8545108,
+      "compressed": "88a4ea5b76cf618f5370eb2785b94e8ac98c49b5a6ae6a368660c55897dc2875",
+      "sha256": "4f52c52894fd4a4a310a6537dd8d820dcd330ee4ea9132a22f5bf88c0ddf1e1e"
+    },
+    "te": {
+      "download": 3405337,
+      "bytes": 4293516,
+      "compressed": "cdf6f83590fc070edc5b6c4c1bac1eb47ab72ade63359507e030f7a476b4ee91",
+      "sha256": "99bc26418676d392c33cc62ee8461e43a6b7fbae621cbb85fb13c0a57704bde9"
+    },
+    "te_in": {
+      "download": 6998664,
+      "bytes": 8017375,
+      "compressed": "71e5cbfe86f8a091995003d18d619c7ce659b3c1dc3bf0f8603c4a2cf4d8fec9",
+      "sha256": "ecb52623e90d6125e6be55259d85c329ab3807325d6955d2cf5a5131dfcc810e"
+    },
+    "te_out": {
+      "download": 7398404,
+      "bytes": 8545108,
+      "compressed": "511d8605add65de8f0f94a440e9e3a22b9bf79190c50bbfb3b66240231b83840",
+      "sha256": "1767d9d320c7dbe1dc336dd0fc6236747127b7f61d2c36e8980d0560382631f6"
+    },
+    "tg": {
+      "download": 3395179,
+      "bytes": 4149369,
+      "compressed": "e975c2de5be92a68bf7b982d20bacb4f16327b13128d14482c82f58ad3eba87c",
+      "sha256": "f1ef3224b4d974d4d69a7d7ee57262c72506684566ac4c5d22f0a3e7cb98674d"
+    },
+    "tg_in": {
+      "download": 7012117,
+      "bytes": 8017375,
+      "compressed": "115c2c10e08b324c6dcb879d8e09450f9736a29f04c251619fb3d5abe8dc5ff4",
+      "sha256": "86d44082fb433c2ec644d0e852b1496f3a2322d4ae84331ecb73be8d339986b7"
+    },
+    "tg_out": {
+      "download": 7401382,
+      "bytes": 8545108,
+      "compressed": "2863ac1000cd311dc25d6afb565cd1fc74c1ff527e9ceea0831f8da532f4b712",
+      "sha256": "5cb8bfaeea772f75762c19d4b3e57dfa84fa7c1ef77f4be708231f1c50021d42"
+    },
+    "th": {
+      "download": 3412928,
+      "bytes": 4243230,
+      "compressed": "c8ee260389223a8b3fb00c782cd6941d6c4f042a93b1994efed2224d644bdd05",
+      "sha256": "7085d097a5ff60c379b6941046dd5520d8e6cfbb1c93d1c3645db98501e24fdc"
+    },
+    "th_in": {
+      "download": 7017665,
+      "bytes": 8017375,
+      "compressed": "689ee8fae191b3a12a7ca2aff159bb078c9c9ec8be47b9310ad207fad0023d39",
+      "sha256": "578c3647624ee8cc14bec2ead91305dd3b41bf8c08f6a96a45dd1803508782be"
+    },
+    "th_out": {
+      "download": 7439551,
+      "bytes": 8545108,
+      "compressed": "cc46bf62b2f6fbcc19520fbd4701982944ec574d13e2a80ef717b4724e8bd1ba",
+      "sha256": "e04150500b1c2734f273d3751d6c3a19533c33c96443e5152a763315e0765f98"
+    },
+    "tk": {
+      "download": 3380901,
+      "bytes": 4054035,
+      "compressed": "9183b864a2dcaa7cd4d672a758826953933869f522e66608d0a5d589ec76761b",
+      "sha256": "c091a606016a65510a5c1af465d851a7177436435d4b0110f9693f0cf9582f04"
+    },
+    "tk_in": {
+      "download": 6994813,
+      "bytes": 8017375,
+      "compressed": "3aa07987c0288f5242a1fe4fbe0a0b6a4df3f20fcde8c31e1aadda73509cff92",
+      "sha256": "de5110523d5ae23cb5487f5626f25e1a63dd48c90d9ba042db9bea475d88db70"
+    },
+    "tk_out": {
+      "download": 7392316,
+      "bytes": 8545108,
+      "compressed": "86d88ffb53c46810d51d7770dd8ba6c0ef6610e6d34c071f8b11cfef7b96acaa",
+      "sha256": "29635b9330136f7c4ed388f12351f06af8f0b26daa203fc3a08773f0c6b4b348"
+    },
+    "tl": {
+      "download": 3377164,
+      "bytes": 4022886,
+      "compressed": "c82b97a07a7ff0815a1b6aed4c5dc2a976bf9cbb04e76ddadf8a6a360bc542cf",
+      "sha256": "a92b8339e1da853bba38c85ce673cacfc4b32e5bcb6255f447da966c17e93f20"
+    },
+    "tl_in": {
+      "download": 7002192,
+      "bytes": 8017375,
+      "compressed": "a708fd33de09245224d961dea2543d61a58b7a95a41de66a10e04c9b48481a45",
+      "sha256": "d38c06db7e3566a8dc0806bc78a178dae08a5ec41eef0a89d78935c94cf5bb1f"
+    },
+    "tl_out": {
+      "download": 7400382,
+      "bytes": 8545108,
+      "compressed": "aca4266e2edc82faf39f1ea437d48300cf5cec491ee6026be4b9babb71315241",
+      "sha256": "ac38570679cfb476cc7b90fc513151fa917be5e22201a4e08fc897153724cfe5"
+    },
+    "tr": {
+      "download": 3386264,
+      "bytes": 4045751,
+      "compressed": "4b0abd500cf4d40918f9856764c3c5f1d1c1d73fd3cd7a436e6fa21cd154c921",
+      "sha256": "83d9271609df768a2b1cf247cb83641f45c854659e19842e28359df00d82dbed"
+    },
+    "tr_in": {
+      "download": 6998549,
+      "bytes": 8017375,
+      "compressed": "2e46bfab4de68295d6449f9ae988a14d1a82fe09e91d1c04f85ac360cbd26a56",
+      "sha256": "35d1d107c124fa4eb4250ca82d881e08ad71cebe61f0f27339e2dbdf822e23e5"
+    },
+    "tr_out": {
+      "download": 7404933,
+      "bytes": 8545108,
+      "compressed": "333122ab30094812934da6501912ba4cccc2f63b3f7e4eedec7bb1233fc5a5da",
+      "sha256": "880598755689f2888776f324e9a1f2ae506960473d4c7bfc1983dce0cc6e1fe7"
+    },
+    "tt": {
+      "download": 3396973,
+      "bytes": 4154223,
+      "compressed": "51d12e4f7d4e805f28791695f79040e5c874144cf8e847c7a25f951f2b842af6",
+      "sha256": "1aae56da9bf278784b3ff0c398a40fc1fb713e031b726188c1275cd514b8a1ad"
+    },
+    "tt_in": {
+      "download": 7001421,
+      "bytes": 8017375,
+      "compressed": "521c81c2bf24e29ac91dfc939f2cbcb610e0442bf138b593c91c1c80d7f82338",
+      "sha256": "487823ac7e3ae3465fc7dfa048cd7ee60a4bf6f563cf101acdadb6037427a798"
+    },
+    "tt_out": {
+      "download": 7395558,
+      "bytes": 8545108,
+      "compressed": "cc465953c950b31fe942c33949c6676c40f4317a6224f91558e1f32bc479713f",
+      "sha256": "d8a4d46b7a5b6062fe0d0b8b130d2c7ead994ec73214331d6016dac96a81d7ba"
+    },
+    "uk": {
+      "download": 3388325,
+      "bytes": 4190016,
+      "compressed": "3474364633db79a59ebbc6f93a3fea3b02f2498c0d00ddac35c65672daf222c4",
+      "sha256": "5c69dc55971967b05c19dded31cecb41f46dc4646a8f0243073097e58b47a3bf"
+    },
+    "uk_in": {
+      "download": 7006911,
+      "bytes": 8017375,
+      "compressed": "9f46461fc7eaa5e3396e16a36b8f52101152a58613296cb2e10dc7ba90cb21b9",
+      "sha256": "cb28e2bd1510a48f264a5a51e432b154e7a7b7cb7af8388ef36710aa4d7de88a"
+    },
+    "uk_out": {
+      "download": 7438969,
+      "bytes": 8545108,
+      "compressed": "a3f9720b3ba6e0b397ffe2c866b53e078d2621686c4eea04cbc1d3cc634191c5",
+      "sha256": "d918c36472865be405591aab80e5731c99a2289c97e07c42b6cac4b89a8df30e"
+    },
+    "ur": {
+      "download": 3383618,
+      "bytes": 4081456,
+      "compressed": "1ba75d0da261dbe9d50325a256336e5e19606a3c20686ba518e4f6e5e5ef96cf",
+      "sha256": "374525689c937b723984c75e4421efb099b1a9ccc2186612e719dcf317044511"
+    },
+    "ur_in": {
+      "download": 7011668,
+      "bytes": 8017375,
+      "compressed": "595be19e7c0bcfddce2a1f3a8e16a3daf2d2548b6a02bea562df54acf92e553a",
+      "sha256": "c658a3dbbeebf9b1cfc727e2212494b4dc83fc057e817af31a9f81e7519acbac"
+    },
+    "ur_out": {
+      "download": 7440682,
+      "bytes": 8545108,
+      "compressed": "586fe42357037f836b73323285357d3e73972d131a2a694af87e3efb4d9e8971",
+      "sha256": "4f4b282489fcf85c31a5b869b7c52cf6260d24b910866bfde5398718c2b3ab24"
+    },
+    "uz": {
+      "download": 3391899,
+      "bytes": 4073172,
+      "compressed": "cffafc8ce5ac5b3b4205855ec0807767ef8a6cf7ca0b0e395dcc2c5515ad8bb9",
+      "sha256": "70576d6a67248b7229c92e2a3c0dcdab2134020f89c3e962d9a7e45a80238a86"
+    },
+    "uz_in": {
+      "download": 7009632,
+      "bytes": 8017375,
+      "compressed": "8152a2a9d2bf4702b8ab418aaa8d8d712d8490d9375284730f454844e2abc146",
+      "sha256": "6f4a7c6b0be078bae06eff6e03c8d537bb312a01229786c8efeac68f8fe6c8d1"
+    },
+    "uz_out": {
+      "download": 7408571,
+      "bytes": 8545108,
+      "compressed": "d66cfbc30111b3f26f0ffd427176e8368ae87af0955e73d4e843c1d4bbd75e54",
+      "sha256": "f885a7fb3fee31f78b6cc690cc95ee253dd4605264212fbd3bd50aca7decfd8f"
+    },
+    "vi": {
+      "download": 3367444,
+      "bytes": 3999329,
+      "compressed": "19dc32c9ece14d0aecef3c802caea3bc2c53d232679e41ba8ab4f9b541a68bc8",
+      "sha256": "b4ab2357d240543a9b819e504d8515d8b7234cd523daa756fc4aae88a85e5143"
+    },
+    "vi_in": {
+      "download": 6990790,
+      "bytes": 8017375,
+      "compressed": "e5013edce0b8f6eb302b15b13af3d23d974230558c6e3cccf3a46d2d1c6a56cb",
+      "sha256": "1fb304534ac5c20c85078621664bdc7926b6bc8b5476c8b3677da8cdb6f59906"
+    },
+    "vi_out": {
+      "download": 7433852,
+      "bytes": 8545108,
+      "compressed": "19a2326ec7ab6ae7d083e4123c60536d4d18effd47d9548582e2b4743e98e5b5",
+      "sha256": "4ea6a25d55774af250dacb2c1e0dcdd4996fc02e5a32ef54e8b11a7990b450aa"
+    },
+    "yue": {
+      "download": 3371774,
+      "bytes": 3958626,
+      "compressed": "2e59899ce6e9310e9eba25c351fc398bf9926ca1e3a7f9e3c52a465fce3ecc45",
+      "sha256": "50d635073af768aa81741204ed6f78e2bd33b534cd061e79ac01c8c5f0af45b2"
+    },
+    "yue_in": {
+      "download": 6975699,
+      "bytes": 8017376,
+      "compressed": "80a08dd6ddce6ea419762dd77800250bf65ce30609ff9692b70cda3ce9a49bdb",
+      "sha256": "f196ba8895ab87eb32dd36a644665c40916d2ba6129029bc09da6d11a4965178"
+    },
+    "yue_out": {
+      "download": 7418168,
+      "bytes": 8545109,
+      "compressed": "86bc1d5ec8a3142daf6e66cc67f3bde6cacc5f7031ef6c927173528a60279074",
+      "sha256": "f4694308437dc66b754ccca454b36013b9c2361651afa2518a1ef000602667d7"
+    },
+    "zh": {
+      "download": 3374439,
+      "bytes": 3958770,
+      "compressed": "d47ae42daf47c09174c355e9b4447f2cc4c7ceed9b3c1acb7d46531b194abaac",
+      "sha256": "59f6eb6d43d866681237bff266658df9afa619df83c8b06e1cfc562a2da21709"
+    },
+    "zh_in": {
+      "download": 7000540,
+      "bytes": 8017375,
+      "compressed": "a6ed93462a371f4043e5817effe8c952d51cc897709bb680a10576b81e498c73",
+      "sha256": "76539c7d52986739fefa0a7cc3ccaf78fe8fcbce13929ba9b7cf655e2461575e"
+    },
+    "zh_out": {
+      "download": 7429201,
+      "bytes": 8545108,
+      "compressed": "0497c622784db5e61e1d86cf091b9b0b773e5f3c3441b76365717ce78dc34faa",
+      "sha256": "ec9535b155d47388062dfbb4eb5fc98c907e5b8c399e69d5d9c55bfdaeb1cd49"
+    }
+  }
+}

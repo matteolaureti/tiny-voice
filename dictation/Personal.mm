@@ -66,7 +66,9 @@ static BOOL validField(id value) {
         }
         for (id row in record[@"entries"]) {
             if (![row isKindOfClass:NSDictionary.class] || ![row[@"date"] isKindOfClass:NSDate.class] ||
-                ![row[@"text"] isKindOfClass:NSString.class] || ![row[@"language"] isKindOfClass:NSString.class]) {
+                ![row[@"text"] isKindOfClass:NSString.class] || ![row[@"language"] isKindOfClass:NSString.class] ||
+                ((row[@"original"] || row[@"source"]) && (![row[@"original"] isKindOfClass:NSString.class] ||
+                                                         ![row[@"source"] isKindOfClass:NSString.class]))) {
                 _historyUnavailable = YES;
                 return self;
             }
@@ -176,10 +178,18 @@ static BOOL validField(id value) {
     return (!_historyUnavailable || !days) && [self update:_entries days:days];
 }
 - (BOOL)remember:(NSString *)text language:(NSString *)language {
+    return [self remember:text language:language original:nil source:nil];
+}
+- (BOOL)remember:(NSString *)text language:(NSString *)language original:(NSString *)original source:(NSString *)source {
     if (!_days || !text.length) return YES;
     if (_historyUnavailable) return NO;
     NSMutableArray *rows = [_entries mutableCopy];
-    [rows insertObject:@{@"text":text, @"language":language ?: @"auto", @"date":[NSDate date]} atIndex:0];
+    NSMutableDictionary *row = [@{@"text":text, @"language":language ?: @"auto", @"date":[NSDate date]} mutableCopy];
+    if (original.length && source.length) {
+        row[@"original"] = original;
+        row[@"source"] = source;
+    }
+    [rows insertObject:[row copy] atIndex:0];
     return [self update:rows days:_days];
 }
 - (BOOL)removeEntry:(NSDictionary *)entry {

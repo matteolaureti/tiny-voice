@@ -3,9 +3,14 @@
 #import "Engine.h"
 #import "AudioImport.h"
 #import "Insertion.h"
+#if TV_REPLAY_TEST
+#import "../tests/TranslationInsertion.h"
+#endif
 #import "Library.h"
 #import "Overlay.h"
 #import "Setup.h"
+#import "TranslatePanel.h"
+#import "Translation.h"
 #import "Strings.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AppKit/AppKit.h>
@@ -50,6 +55,8 @@ static NSTextField *label(NSView *view, NSRect r, NSString *text, CGFloat size, 
 }
 @end
 
+// Button hold, dictation shortcut, button toggle, translation shortcut.
+static BOOL keyboard(NSInteger source) { return source == 2 || source == 4; }
 enum State { Loading, Ready, Recording, Tail, Processing, Importing, Replaying };
 @interface Controller : NSObject <NSApplicationDelegate, NSWindowDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, NSMenuDelegate>
 - (void)press:(BOOL)down source:(NSInteger)source;
@@ -60,14 +67,14 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     EventHotKeyID idValue = {};
     if (GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, nullptr, sizeof(idValue),
                           nullptr, &idValue) ||
-        idValue.signature != 'TbIt' || (idValue.id != 1 && idValue.id != 2))
+        idValue.signature != 'TbIt' || (idValue.id < 1 || idValue.id > 3))
         return eventNotHandledErr;
     if (idValue.id == 2) {
         if (GetEventKind(event) == kEventHotKeyPressed)
             [(__bridge Controller *)context cancelShortcut];
         return noErr;
     }
-    [(__bridge Controller *)context press:GetEventKind(event) == kEventHotKeyPressed source:2];
+    [(__bridge Controller *)context press:GetEventKind(event) == kEventHotKeyPressed source:idValue.id == 3 ? 4 : 2];
     return noErr;
 }
 
@@ -85,6 +92,19 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSPanel *_notices;
     VoicePersonal *_personal;
     VoiceLibrary *_library;
+    TranslationPacks *_translations;
+    VoiceTranslator *_translator;
+    TranslatePanel *_translatePanel;
+    NSMenuItem *_translateMenu, *_copyOriginal;
+    NSSegmentedControl *_version;
+    NSString *_original, *_translated, *_destination;
+    NSProgress *_translationJob;
+    NSUInteger _translationUpdates;
+#if TV_REPLAY_TEST
+    NSString *_preparedSource;
+    double _preparedAt;
+#endif
+    NSTimer *_expiry;
     VoiceSurface *_home;
     VoiceSetup *_setup;
     NSScrollView *_scroll;
@@ -113,12 +133,12 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSTextView *_text;
     NSTextField *_status, *_latency;
     NSStatusItem *_icon;
-    VoiceBinding _binding;
+    VoiceBinding _binding, _translationBinding;
     DictationGesture _gesture;
     EventHotKeyRef _escape;
     NSString *_previousText, *_previousLatency;
     EventHandlerRef _handler;
-    dispatch_queue_t _work, _control, _capture;
+    dispatch_queue_t _work, _control, _capture, _translationWork;
     BeamEngine *_engine;
     AVCaptureSession *_session;
     AVCaptureAudioDataOutput *_output;
@@ -131,7 +151,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     [NSUserDefaults.standardUserDefaults
-        registerDefaults:@{@"Live" : @YES, @"Insert" : @YES, @"AutoCopy" : @YES, @"HandsFree" : @YES}];
+        registerDefaults:@{@"Live" : @YES, @"Insert" : @YES, @"AutoCopy" : @YES, @"HandsFree" : @YES, @"TranslateTarget" : @"en"}];
     _overlay = [VoiceOverlay new];
     NSMenu *bar = [NSMenu new];
     NSMenuItem *app = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""];
@@ -231,6 +251,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
                           at:NSMakePoint(458, 9)
                           in:card];
     _copy.enabled = NO;
+    _version = [NSSegmentedControl segmentedControlWithLabels:@[TV(@"Translation"),TV(@"Original")]
+                                               trackingMode:NSSegmentSwitchTrackingSelectOne
+                                                     target:self action:@selector(showVersion:)];
+    _version.frame = NSMakeRect(13,10,208,32);
+    _version.accessibilityLabel = TV(@"Transcript");
+    _version.hidden = YES;
+    [card addSubview:_version];
     _hold = [[HoldButton alloc] initWithFrame:NSMakeRect(21, 24, 514, 54)];
     _hold.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
     _hold.image = voiceSymbol(@"mic.fill", 15);
@@ -273,6 +300,16 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     root = [NSURL fileURLWithPath:NSTemporaryDirectory()];
     root = [root URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
 #endif
+    NSURL *translationRoot = [root URLByAppendingPathComponent:@"TinyVoce/Translation"];
+#if TV_REPLAY_TEST
+    NSString *testTranslations = [NSUserDefaults.standardUserDefaults stringForKey:@"TestTranslationPacks"];
+    if (testTranslations) translationRoot = [NSURL fileURLWithPath:testTranslations isDirectory:YES];
+#endif
+    _translations = [[TranslationPacks alloc] initWithManifest:[NSBundle.mainBundle.resourcePath
+        stringByAppendingPathComponent:@"translate.json"] base:translationRoot];
+    _translator = [[VoiceTranslator alloc] initWithPacks:_translations];
+    _translationWork = dispatch_queue_create("local.tinyvoce.translator",
+        dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
     _personal = [[VoicePersonal alloc] initWithDirectory:[root URLByAppendingPathComponent:@"TinyVoce/Personal"]];
     [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(wake:)
                                                           name:NSWorkspaceDidWakeNotification object:nil];
@@ -290,10 +327,18 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         _binding.onHold = ^(BOOL down) {
           [weak press:down source:2];
         };
+        _translationBinding.onHold = ^(BOOL down) {
+          [weak press:down source:4];
+        };
         EventTypeSpec keys[] = {{kEventClassKeyboard, kEventHotKeyPressed},
                                 {kEventClassKeyboard, kEventHotKeyReleased}};
-        if (!InstallApplicationEventHandler(shortcut, 2, keys, (__bridge void *)self, &_handler))
-            _binding.bind(VoiceShortcut::read(NSUserDefaults.standardUserDefaults));
+        if (!InstallApplicationEventHandler(shortcut, 2, keys, (__bridge void *)self, &_handler)) {
+            NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+            _binding.bind(VoiceShortcut::read(defaults));
+            VoiceShortcut choice = VoiceShortcut::read(defaults, true);
+            if (_translations && [defaults boolForKey:@"TranslateEnabled"] && !_binding.value().conflicts(choice))
+                _translationBinding.bind(choice, 3);
+        }
     }
     _hero.keycaps = _binding.value().keys();
     _hold.title = [self buttonTitle];
@@ -338,6 +383,12 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [menu addItemWithTitle:TV(@"Show Tiny Voice") action:@selector(show:) keyEquivalent:@""].target = self;
     _menuCopy = [menu addItemWithTitle:TV(@"Copy transcript") action:@selector(copyText:) keyEquivalent:@""];
     _menuCopy.target = self;
+    _copyOriginal = [menu addItemWithTitle:TV(@"Copy original") action:@selector(copyOriginal:) keyEquivalent:@""];
+    _copyOriginal.target = self;
+    _copyOriginal.hidden = YES;
+    _translateMenu = [menu addItemWithTitle:TV(@"Dictate & Translate") action:@selector(translateSettings:) keyEquivalent:@""];
+    _translateMenu.target = self;
+    _translateMenu.image = voiceSymbol(@"translate",14) ?: voiceSymbol(@"globe",14);
     _open = [menu addItemWithTitle:TV(@"Transcribe Audio File…") action:@selector(choose:) keyEquivalent:@"o"];
     _open.target = self;
     _open.toolTip = TV(@"Choose an audio file to turn speech into text on this Mac.");
@@ -385,6 +436,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 }
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     _menuCopy.enabled = _state != Importing && _copy.enabled && _text.string.length > 0;
+    _copyOriginal.hidden = !_original.length || _state != Ready;
+    _menuCopy.title = _copyOriginal.hidden ? TV(@"Copy transcript") : TV(@"Copy translation");
+    _translateMenu.enabled = _translations && !_sheet && (_state == Ready || _canManage) &&
+        (!_setup || [NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"]);
     _prefs.enabled = !_sheet && (_setup || _settings.enabled);
 #if TV_SPARKLE
     _checkUpdates.enabled = _updateController.updater.canCheckForUpdates;
@@ -435,7 +490,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSString *dir = NSBundle.mainBundle.resourcePath;
     NSMutableString *content = [NSMutableString string];
     for (NSString *file in
-         @[ @"THIRD_PARTY.md", @"Silero-LICENSE.txt", @"Whisper-LICENSE.txt", @"Sparkle-LICENSE.txt", @"LICENSE" ]) {
+         @[ @"THIRD_PARTY.md", @"Silero-LICENSE.txt", @"Whisper-LICENSE.txt", @"Sparkle-LICENSE.txt", @"TinyTranslate-LICENSE-EXCEPTION.md", @"LICENSE" ]) {
         NSString *text = [NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:file]
                                                    encoding:NSUTF8StringEncoding
                                                       error:nil];
@@ -461,6 +516,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [panel makeKeyAndOrderFront:nil];
 }
 - (void)refreshLanguages {
+    [_translatePanel refreshWithLanguages:_engine.languages enabled:_translationBinding.active()];
     NSString *preferred =
         _testOutput ? @"auto" : [NSUserDefaults.standardUserDefaults stringForKey:@"Language"];
     [_languages removeAllItems];
@@ -544,6 +600,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _scroll.hidden = blank;
     _empty.hidden = !blank;
     _copy.hidden = blank;
+    _version.hidden = blank || _state != Ready || !_original.length;
+    _status.frame = _version.hidden ? NSMakeRect(20,16,352,20) : NSMakeRect(228,16,144,20);
     _getPacks.hidden = _languages.numberOfItems > 0 || !_canManage;
     _cancelFile.hidden = _state != Importing;
     _hold.hidden = !_getPacks.hidden || !_cancelFile.hidden;
@@ -560,6 +618,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     } else if (_state == Loading && !_canManage) {
         _hint.stringValue = TV(@"Loading…");
         _subhint.stringValue = @"";
+    } else if (_state == Processing) {
+        _hint.stringValue = TV(@"Translating…");
+        _subhint.stringValue = TV(@"Esc to cancel");
     } else if (_state == Recording || _state == Replaying || _state == Tail) {
         _hint.stringValue = _state == Recording ? TV(@"Listening…") : TV(@"Transcribing…");
         _subhint.stringValue = _state == Recording
@@ -604,6 +665,58 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [NSApp activate];
     [_library showWindow:nil];
 }
+- (void)dropTranslationCache {
+    [_expiry invalidate];
+    _expiry = nil;
+    dispatch_async(_translationWork, ^{ [self->_translator unload]; });
+}
+- (void)expireTranslationCache {
+    [_expiry invalidate];
+    __weak Controller *weak = self;
+    _expiry = [NSTimer scheduledTimerWithTimeInterval:90 repeats:NO block:^(NSTimer *) {
+        [weak dropTranslationCache];
+    }];
+    _expiry.tolerance = 5;
+}
+- (NSString *)translationTarget {
+    NSString *code = [NSUserDefaults.standardUserDefaults stringForKey:@"TranslateTarget"];
+    return code && [_translations.languages containsObject:code] ? code : @"en";
+}
+- (void)translateSettings:(id)sender {
+    if (_sheet || !_translations || (_state != Ready && !_canManage)) return;
+    if (_setup) {
+        if (![NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"]) return;
+        [self finishSetup];
+    }
+    if (!_translatePanel) {
+        _translatePanel = [[TranslatePanel alloc] initWithPacks:_translations defaults:NSUserDefaults.standardUserDefaults];
+        __weak Controller *weak = self;
+        _translatePanel.apply = ^BOOL(VoiceShortcut candidate, BOOL enabled) {
+            Controller *owner = weak;
+            if (!owner || !owner->_handler || candidate.conflicts(owner->_binding.value())) return NO;
+            if (enabled) {
+                if (!owner->_translationBinding.bind(candidate,3)) return NO;
+            } else {
+                owner->_translationBinding.close();
+                [owner dropTranslationCache];
+            }
+            candidate.save(NSUserDefaults.standardUserDefaults, true);
+            [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"TranslateEnabled"];
+            return YES;
+        };
+        _translatePanel.invalidateCache = ^{ [weak dropTranslationCache]; };
+        _translatePanel.manageSpeech = ^{
+            Controller *owner = weak;
+            if (!owner || !owner->_canManage) return;
+            [owner->_translatePanel close];
+            [owner show:nil];
+            [owner packSheet:nil];
+        };
+    }
+    [_translatePanel refreshWithLanguages:_engine.languages enabled:_translationBinding.active()];
+    [NSApp activate];
+    [_translatePanel showWindow:nil];
+}
 - (void)settings:(id)sender {
     if (_sheet || (!_setup && !_settings.enabled))
         return;
@@ -618,7 +731,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _setup.shortcutActive = _binding.active();
     _setup.applyShortcut = ^BOOL(VoiceShortcut candidate) {
       Controller *owner = weak;
-      if (!owner || !owner->_handler || !owner->_binding.bind(candidate))
+      if (!owner || !owner->_handler ||
+          (owner->_translationBinding.active() && owner->_translationBinding.value().conflicts(candidate)) ||
+          !owner->_binding.bind(candidate))
           return NO;
       candidate.save(NSUserDefaults.standardUserDefaults);
       owner->_hero.keycaps = candidate.keys();
@@ -626,6 +741,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       if ([owner->_status.stringValue isEqual:TV(@"Shortcut unavailable")])
           owner->_status.stringValue = @"";
       return YES;
+    };
+    _setup.translate = ^{
+      [weak translateSettings:nil];
     };
     _setup.library = ^(BOOL history) {
       [weak openLibrary:history];
@@ -872,7 +990,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     // Closing settings must not leave the global shortcut disabled.
     if (_setup && [NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"])
         [self finishSetup];
-    if (_state == Recording && _source != 2)
+    if (_state == Recording && !keyboard(_source))
         [self releasePress];
 }
 - (void)show:(id)sender {
@@ -884,6 +1002,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     return YES;
 }
 - (void)ready:(NSString *)status {
+    if (_translationJob) {
+        [self resetShortcut];
+        _translationJob = nil;
+        _destination = nil;
+        _engine.identified = nil;
+        [self expireTranslationCache];
+    }
     _state = Ready;
     _source = 0;
     [self controls:YES];
@@ -894,11 +1019,22 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _icon.button.title = @"";
     [self updateHome];
 }
+- (void)showVersion:(id)sender {
+    if (!_original.length || _state != Ready) return;
+    _text.string = _version.selectedSegment == 1 ? _original : _translated;
+    [_text scrollRangeToVisible:NSMakeRange(0,0)];
+}
+- (void)copyOriginal:(id)sender {
+    if (_state == Ready && _original.length) {
+        _status.stringValue = [Insertion copyTranscript:_original] ? TV(@"Copied") : TV(@"Copy failed. Try again.");
+        _status.toolTip = _status.stringValue;
+    }
+}
 - (void)copyText:(id)sender {
     if (!_text.string.length || !_copy.enabled)
         return;
-    _status.stringValue =
-        [Insertion copyTranscript:_text.string] ? TV(@"Copied") : TV(@"Copy failed. Try again.");
+    NSString *value = sender == _menuCopy && _translated.length ? _translated : _text.string;
+    _status.stringValue = [Insertion copyTranscript:value] ? TV(@"Copied") : TV(@"Copy failed. Try again.");
     _status.toolTip = _status.stringValue;
 }
 - (void)setupPreview {
@@ -910,7 +1046,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _text.string = @"";
     [self updateHome];
     _engine.preview = nil;
-    if (![NSUserDefaults.standardUserDefaults boolForKey:@"Live"] && !_testOutput)
+    if (![NSUserDefaults.standardUserDefaults boolForKey:@"Live"])
         return;
     __weak Controller *weak = self;
     _engine.preview = ^(NSString *draft) {
@@ -922,13 +1058,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         owner->_text.string = draft;
         [owner updateHome];
         [owner->_text scrollRangeToVisible:NSMakeRange(draft.length, 0)];
-        if (owner->_source == 2 || owner->_testOutput)
+        if (keyboard(owner->_source) || owner->_testOutput)
             [owner->_overlay caption:draft];
       });
     };
 }
 - (void)press:(BOOL)down source:(NSInteger)source {
-    if (source == 2 && _source == 2 && _state == Recording) {
+    if (keyboard(source) && _source == source && _state == Recording) {
         switch (_gesture.edge(down, clockSeconds())) {
         case DictationGesture::Wait: {
             NSUInteger token = _take;
@@ -964,12 +1100,25 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     }
     // The current modifier shortcut may be the prefix of a new shortcut.
     // Carbon consumes the current regular hot key before the recorder sees it.
-    if (_setup && source == 2 && _binding.value().key != VoiceShortcut::modifiersOnly)
-        [_setup cancelRecording];
+    if (keyboard(source)) {
+        VoiceShortcut active = source == 4 ? _translationBinding.value() : _binding.value();
+        if (_translatePanel.recording) {
+            if (active.key != VoiceShortcut::modifiersOnly) [_translatePanel cancelRecording];
+            return;
+        }
+        if (_setup && active.key != VoiceShortcut::modifiersOnly) [_setup cancelRecording];
+    }
     if (_setup && !_window.visible)
         [self show:nil];
     if (_state != Ready || _setup || _sheet)
         return;
+    if (source == 4) {
+        if (!_translationBinding.active()) return;
+        if (![self preferredSourceForTarget:[self translationTarget]]) {
+            [self translateSettings:nil];
+            return;
+        }
+    }
     auto auth = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
     if (auth != AVAuthorizationStatusAuthorized) {
         [self show:nil];
@@ -988,7 +1137,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             _status.stringValue = TV(@"Allow Tiny Voice in Privacy & Security → Microphone");
         return;
     }
-    if (source == 2) {
+    if (keyboard(source)) {
         _gesture.begin(clockSeconds(), [NSUserDefaults.standardUserDefaults boolForKey:@"HandsFree"]);
         _previousText = [_text.string copy];
         _previousLatency = [_latency.stringValue copy];
@@ -998,20 +1147,22 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             _escape = nullptr;
     }
     _source = source;
+    if (source == 4) [self beginTranslation:[self translationTarget]];
     _keepTake = _personal.days > 0;
     _state = Recording;
     ++_take;
     NSUInteger token = _take;
     [self setupPreview];
     _settings.enabled = _prefs.enabled = _open.enabled = _audioFile.enabled = _languages.enabled = _canManage = NO;
-    if (source == 2) {
+    if (keyboard(source)) {
         [_overlay show];
+        if (_destination) [_overlay target:_destination];
     }
     _status.stringValue = TV(@"Starting…");
     _hold.title = source == 3 ? TV(@"Stop dictation") : TV(@"Release");
     _hold.accessibilityLabel = _hold.title;
     _icon.button.title = @" REC";
-    NSString *language = _languages.selectedItem.representedObject;
+    NSString *language = _destination ? @"auto" : _languages.selectedItem.representedObject;
     dispatch_async(_work, ^{
       self->_invalid = ![self->_engine begin:language];
     });
@@ -1057,7 +1208,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       });
     });
     // Start capture before waiting on a potentially busy external AX app.
-    if (source == 2 && [NSUserDefaults.standardUserDefaults boolForKey:@"Insert"] && [Insertion trusted])
+    if (keyboard(source) && [NSUserDefaults.standardUserDefaults boolForKey:@"Insert"] && [Insertion trusted])
         _insertion = [Insertion capture];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
       if (token == self->_take && self->_state == Recording)
@@ -1096,7 +1247,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         energy += pcm[i] * pcm[i];
     float amplitude = sqrt(energy / (n / sizeof(float)));
     dispatch_async(dispatch_get_main_queue(), ^{
-      if (self->_source == 2 && self->_state == Recording)
+      if (keyboard(self->_source) && self->_state == Recording)
           [self->_overlay level:amplitude];
     });
     dispatch_async(_work, ^{
@@ -1114,7 +1265,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _previousText = _previousLatency = nil;
 }
 - (void)cancelShortcut {
-    if (_state != Recording || _source != 2)
+    if (_translationJob && (_state == Processing || _state == Tail)) {
+        [_translationJob cancel];
+        _insertion = nil;
+        [_overlay end:nil];
+        return;
+    }
+    if (_state != Recording || !keyboard(_source))
         return;
     _state = Tail;
     ++_take; // Invalidate queued previews, startup callbacks and tap deadlines.
@@ -1146,14 +1303,17 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     if (_state != Recording)
         return;
     _released = clockSeconds();
-    [self resetShortcut];
+    if (_translationJob)
+        _gesture.reset(); // Keep Escape available until translation is delivered.
+    else
+        [self resetShortcut];
     _state = Tail;
     _hold.enabled = NO;
     _status.stringValue = TV(@"Transcribing…");
     [self updateHome];
     _hold.title = TV(@"Transcribing…");
     _hold.accessibilityLabel = _hold.title;
-    if (_source == 2)
+    if (keyboard(_source))
         [_overlay processing];
     dispatch_async(_work, ^{
       [self->_engine stopPreview];
@@ -1180,68 +1340,206 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       });
     });
 }
+- (NSString *)preferredSourceForTarget:(NSString *)target {
+    NSString *last = [_translations sourceForSpeech:_engine.selected];
+    if ([_translations installedFrom:last to:target]) return last;
+    for (NSString *preferred in NSLocale.preferredLanguages) {
+        NSString *code = [NSLocale localeWithLocaleIdentifier:preferred].languageCode;
+        if (![_translations installedFrom:code to:target]) continue;
+        for (NSString *language in _engine.languages)
+            if ([[_translations sourceForSpeech:language] isEqual:code]) return code;
+    }
+    for (NSString *language in _engine.languages) {
+        NSString *source = [_translations sourceForSpeech:language];
+        if ([_translations installedFrom:source to:target]) return source;
+    }
+    return nil;
+}
+- (void)beginTranslation:(NSString *)target {
+    _destination = [target copy];
+    _translationJob = [NSProgress discreteProgressWithTotalUnitCount:1];
+    _translationUpdates = 0;
+    [_expiry invalidate];
+    // Warm one likely pair. As soon as TinyLID resolves the spoken language,
+    // start preparing the actual direction while the speaker is still talking.
+    NSString *guess = [self preferredSourceForTarget:target];
+    NSProgress *job = _translationJob;
+    if (guess) [self prepareTranslationFrom:guess to:target job:job];
+    __weak Controller *weak = self;
+    _engine.identified = ^(NSString *language) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            Controller *owner = weak;
+            if (!owner || owner->_translationJob != job || job.cancelled) return;
+            NSString *source = [owner->_translations sourceForSpeech:language];
+            if (![source isEqual:guess] && [owner->_translations installedFrom:source to:target])
+                [owner prepareTranslationFrom:source to:target job:job];
+        });
+    };
+}
+- (void)prepareTranslationFrom:(NSString *)source to:(NSString *)target job:(NSProgress *)job {
+    dispatch_async(_translationWork, ^{
+        @autoreleasepool {
+            if (job.cancelled) return;
+            [self->_translator prepare:source to:target];
+#if TV_REPLAY_TEST
+            double ready = clockSeconds();
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (self->_translationJob == job) {
+                    self->_preparedSource = source;
+                    self->_preparedAt = ready;
+                }
+            });
+#endif
+        }
+    });
+}
 - (void)finishAt:(double)end replay:(BOOL)replay {
     dispatch_async(_work, ^{
-      NSString *raw = [self->_engine finish];
-      BOOL bad = self->_invalid || self->_engine.failure || !self->_engine.samples;
-      dispatch_async(dispatch_get_main_queue(), ^{
-        NSString *text = bad ? @"" : [self->_personal correct:raw];
-        dispatch_block_t deliver = ^{
-          self->_text.string = bad ? @"" : text;
-          self->_copy.enabled = !bad && text.length;
-          double done = clockSeconds();
-          double elapsed = 1000 * (done - self->_released);
-          self->_latency.stringValue = [NSString stringWithFormat:@"%.0f ms", elapsed];
-          NSString *error = bad           ? (self->_engine.failure ?: TV(@"Audio unavailable"))
-                            : text.length ? nil
-                                          : TV(@"No speech detected");
-          if (!replay && !error) {
-              BOOL autoCopy = [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"];
-              NSNumber *revision = autoCopy ? [Insertion copyTranscript:text] : nil;
-              if (self->_source == 2 && self->_insertion)
-                  error = [self->_insertion insert:text copiedRevision:revision];
-              if (self->_keepTake && ![self->_personal remember:text language:self->_engine.selected] && !error)
-                  error = TV(@"Could not update local data.");
-              if (autoCopy && !revision)
-                  error = TV(@"Copy failed. Try again.");
-              else if (autoCopy && error)
-                  error = [error stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
-          }
-          self->_insertion = nil;
-          if (self->_source == 2 || self->_testOutput)
-              [self->_overlay end:error];
-          NSString *lang = languageTitle(self->_engine.selected ?: @"auto");
-          if (!replay && [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"])
-              lang = [lang stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
-          [self ready:error ?: lang];
-          if (self->_testOutput) {
-#if TV_REPLAY_TEST
-              if ([NSUserDefaults.standardUserDefaults stringForKey:@"TestAudio"]) {
-                  NSCAssert([text containsString:@"TestCity"], @"Final correction missing");
-                  NSCAssert(!self->_personal.entries.count, @"Replay added to history");
-                  NSCAssert([self->_personal retainDays:0] && [self->_personal saveRules:@[]], @"Test cleanup");
-              }
-#endif
-              NSDictionary *summary = @{
-                  @"ok" : @(!bad && text.length > 0),
-                  @"key_ms" : @(elapsed),
-                  @"after_ms" : @((done - end) * 1000),
-                  @"language" : self->_engine.selected ?: @"",
-                  @"languages" : self->_engine.languages,
-                  @"partials" : @(self->_updates),
-                  @"early" : @(self->_padded)
-              };
-              [[NSJSONSerialization dataWithJSONObject:summary options:0
-                                                 error:nil] writeToFile:self->_testOutput atomically:YES];
-              [NSApp terminate:nil];
-          }
-        };
-        if (!replay && !bad && text.length && self->_insertion)
-            [self->_insertion whenReady:deliver];
-        else
-            deliver();
-      });
+        NSString *raw = [self->_engine finish];
+        BOOL bad = self->_invalid || self->_engine.failure || !self->_engine.samples;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSString *text = bad ? @"" : [self->_personal correct:raw];
+            NSString *error = bad ? (self->_engine.failure ?: TV(@"Audio unavailable")) :
+                              text.length ? nil : TV(@"No speech detected");
+            if (!error && self->_destination)
+                [self translateFinal:text end:end replay:replay];
+            else
+                [self deliver:text original:nil issue:error end:end replay:replay];
+        });
     });
+}
+- (void)translateFinal:(NSString *)text end:(double)end replay:(BOOL)replay {
+    NSString *source = [_translations sourceForSpeech:_engine.selected];
+    NSString *target = _destination;
+    NSProgress *job = _translationJob;
+    if (job.cancelled || [source isEqual:target]) {
+        [self deliver:text original:nil issue:nil end:end replay:replay];
+        return;
+    }
+    if (![_translations installedFrom:source to:target]) {
+        NSString *message = source ? [NSString stringWithFormat:TV(@"Download %@ → %@ in Tiny Voice"),
+            source.uppercaseString,target.uppercaseString] : TV(@"Translation unavailable for this language");
+        [self deliver:text original:nil issue:message end:end replay:replay];
+        return;
+    }
+    _state = Processing;
+    _status.stringValue = _hold.title = TV(@"Translating…");
+    _hold.accessibilityLabel = _hold.title;
+    [_overlay caption:_status.stringValue];
+    [self updateHome];
+    NSArray *rules = _personal.rules;
+    BOOL live = [NSUserDefaults.standardUserDefaults boolForKey:@"Live"];
+    void (^preview)(NSString *) = ^(NSString *draft) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self->_translationJob != job || job.cancelled || self->_state != Processing) return;
+            self->_translationUpdates++;
+            self->_text.string = draft;
+            [self->_text scrollRangeToVisible:NSMakeRange(draft.length,0)];
+            [self->_overlay caption:draft];
+            [self updateHome];
+        });
+    };
+    if (!live) preview = nil;
+    dispatch_async(_translationWork, ^{
+        @autoreleasepool {
+            NSString *failure = nil;
+            NSString *result = [self->_translator translate:text from:source to:target rules:rules
+                                                       job:job preview:preview error:&failure];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (self->_translationJob != job) return;
+                NSString *issue = result.length ? nil : (failure ?: TV(@"Check the original in Tiny Voice"));
+                [self deliver:result.length ? result : text original:result.length ? text : nil
+                        issue:issue end:end replay:replay];
+            });
+        }
+    });
+}
+- (void)deliver:(NSString *)text original:(NSString *)original issue:(NSString *)issue
+            end:(double)end replay:(BOOL)replay {
+    dispatch_block_t deliver = ^{
+        if (self->_translationJob.cancelled) {
+            self->_insertion = nil;
+            self->_text.string = self->_previousText ?: @"";
+            self->_latency.stringValue = self->_previousLatency ?: @"";
+            self->_copy.enabled = self->_text.string.length > 0;
+            [self ready:@""];
+            return;
+        }
+        self->_original = original;
+        self->_translated = original ? text : nil;
+        self->_version.selectedSegment = 0;
+        self->_text.string = text;
+        self->_copy.enabled = text.length > 0;
+        double done = clockSeconds();
+        double elapsed = 1000 * (done - self->_released);
+        self->_latency.stringValue = [NSString stringWithFormat:@"%.0f ms", elapsed];
+        NSString *error = issue;
+        NSString *source = self->_engine.selected ?: @"auto";
+        NSString *language = original ? self->_destination : source;
+        BOOL copied = NO;
+        if (!replay && !error) {
+            BOOL autoCopy = [NSUserDefaults.standardUserDefaults boolForKey:@"AutoCopy"];
+            NSNumber *revision = autoCopy ? [Insertion copyTranscript:text] : nil;
+            copied = revision != nil;
+            if (keyboard(self->_source) && self->_insertion)
+                error = [self->_insertion insert:text copiedRevision:revision];
+            if (self->_keepTake && ![self->_personal remember:text language:language original:original source:source] && !error)
+                error = TV(@"Could not update local data.");
+            if (autoCopy && !copied) error = TV(@"Copy failed. Try again.");
+            else if (copied && error)
+                error = [error stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
+        }
+        self->_insertion = nil;
+        if (keyboard(self->_source) || self->_testOutput) {
+            if (original && !error && [NSUserDefaults.standardUserDefaults boolForKey:@"Live"])
+                [self->_overlay completeTranslation:text];
+            else
+                [self->_overlay end:error];
+        }
+        NSString *lang = original ? [NSString stringWithFormat:@"%@ → %@",
+            [self->_translations sourceForSpeech:source].uppercaseString, language.uppercaseString] : languageTitle(source);
+        if (copied) lang = [lang stringByAppendingString:[@" · " stringByAppendingString:TV(@"Copied")]];
+        [self ready:error ?: lang];
+#if TV_REPLAY_TEST
+        if (self->_testOutput) {
+            if ([NSUserDefaults.standardUserDefaults stringForKey:@"TestAudio"]) {
+                NSCAssert([text containsString:@"TestCity"], @"Final correction missing");
+                NSCAssert(!self->_personal.entries.count, @"Replay added to history");
+                NSCAssert([self->_personal retainDays:0] && [self->_personal saveRules:@[]], @"Test cleanup");
+            }
+            if (original) {
+                NSCAssert(!self->_version.hidden, @"Translation controls missing");
+                self->_version.selectedSegment = 1;
+                [self showVersion:nil];
+                NSCAssert([self->_text.string isEqual:original], @"Could not recover original");
+                self->_version.selectedSegment = 0;
+                [self showVersion:nil];
+                NSCAssert([self->_text.string isEqual:text], @"Could not recover translation");
+            }
+            NSDictionary *summary = @{
+                @"ok" : @(!issue && text.length > 0),
+                @"key_ms" : @(elapsed),
+                @"after_ms" : @((done - end) * 1000),
+                @"language" : source,
+                @"languages" : self->_engine.languages,
+                @"partials" : @(self->_updates),
+                @"translated" : @(original.length > 0),
+                @"translation_partials" : @(self->_translationUpdates),
+                @"prepared_before_release" : @(self->_preparedAt < self->_released &&
+                    [self->_preparedSource isEqual:[self->_translations sourceForSpeech:source]]),
+                @"output_language" : language,
+                @"early" : @(self->_padded)
+            };
+            [[NSJSONSerialization dataWithJSONObject:summary options:0
+                                               error:nil] writeToFile:self->_testOutput atomically:YES];
+            [NSApp terminate:nil];
+        }
+#endif
+    };
+    if (!replay && !issue && text.length && self->_insertion)
+        [self->_insertion whenReady:deliver];
+    else
+        deliver();
 }
 - (void)choose:(id)sender {
     if (!_open.enabled || _setup || _sheet || _state != Ready)
@@ -1343,6 +1641,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             [self ready:TV(@"No speech detected")];
         } else {
             // File imports stay in the window. Never paste into another app.
+            self->_translated = self->_original = nil;
             self->_text.string = [self->_personal correct:text];
             [self->_text scrollRangeToVisible:NSMakeRange(0, 0)];
             self->_copy.enabled = YES;
@@ -1362,11 +1661,15 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 }
 #if TV_REPLAY_TEST
 - (void)replay:(NSURL *)url {
+    NSString *target = [NSUserDefaults.standardUserDefaults stringForKey:@"TestTranslate"];
+    if (target.length) [self beginTranslation:target];
     _state = Replaying;
     [self controls:NO];
     ++_take;
-    if (_testOutput)
+    if (_testOutput) {
         [_overlay show];
+        if (_destination) [_overlay target:_destination];
+    }
     _status.stringValue = TV(@"Transcribing…");
     [self setupPreview];
     NSString *language = _languages.selectedItem.representedObject;
@@ -1442,6 +1745,10 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 - (void)applicationWillTerminate:(NSNotification *)notification {
     [_importProgress cancel];
     [self resetShortcut];
+    [_expiry invalidate];
+    [_translations cancel];
+    [_translationJob cancel];
+    _translationBinding.close();
     _binding.close();
     if (_handler)
         RemoveEventHandler(_handler);

@@ -1,16 +1,16 @@
 <p align="center"><img src="docs/icon.png" width="88" alt="Tiny Voice"></p>
 
-<h1 align="center">Offline Dictation for Mac with Tiny Voice</h1>
+<h1 align="center">Offline Dictation and Translation for Mac with Tiny Voice</h1>
 
 <p align="center"><strong>Hold to dictate or double-tap to go hands-free.</strong><br>
-Automatic language detection runs on your Mac. Choose from 75 languages and variants.</p>
+Dictate in 75 languages and variants. Translate into 82 languages on your Mac.</p>
 
 <p align="center"><a href="../../releases/download/v0.8.0/Tiny-Voice-0.8.0-arm64.zip"><strong>Download for Mac · 41.5 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.8.0/Tiny-Voice-0.8.0-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.8.0">Release notes</a><br>
 Apple Silicon · macOS 15+ · Free and open source</p>
 
 | **76.7× real time** | **106 MB of RAM** | **82.6 MB on disk** |
 | :---: | :---: | :---: |
-| 44 files · Auto · M1 | App open · M1 | 4 languages included |
+| 44 files · Auto · M1 | Dictation only · M1 | 4 speech languages included |
 
 <p align="center"><img src="docs/preview.gif" width="360" alt="A live caption follows the speaker as they dictate a sentence about catching a train."></p>
 
@@ -19,6 +19,8 @@ Apple Silicon · macOS 15+ · Free and open source</p>
 Click a text field in your editor, email or chat. Hold **Control + Option + D**
 and speak. Release the keys to insert the final text.
 
+- **[Dictate and translate](#dictate--translate-beta).** Use a separate shortcut to
+  write in another language. Download only the directions you need.
 - **Switch languages between messages.** Automatic detection picks from your
   installed languages each time you dictate.
 - **Keep the script you use on your Mac.** Dictate Mandarin in Simplified
@@ -40,6 +42,10 @@ the open-source speech recognition library and models from
 [Telegram Messenger](https://huggingface.co/TelegramMessenger/TinyASR).
 
 ## 16 min 5 s of audio in 12.58 seconds
+
+The headline measurements come from earlier dictation builds with the
+starter pack. See [the translation measurements](docs/BENCHMARKS.md#dictate--translate-beta)
+for release latency and peak memory with the optional translator enabled.
 
 On an **M1 MacBook Air with 8 GB of RAM**, Tiny Voice processed 44 recordings
 one at a time with automatic language detection. Across five warm runs,
@@ -89,7 +95,7 @@ TinyLID selects a language from the installed packs for each dictation.
 Early captions can change as more speech arrives. You can also select
 a particular writing system manually.
 
-We measured **106 MB** of memory with the installed app open.
+We measured **106 MB** of memory with the earlier dictation app open.
 Short dictation replays peaked at **136–147 MB** in the test app.
 [Longer recordings and batch processing can use more](docs/BENCHMARKS.md).
 
@@ -187,6 +193,56 @@ Hands-free dictation is on by default. Turn it off in **Settings → Dictation**
 to use hold-to-talk only. A regular hold still finishes on release. Only
 a first tap of 220 ms or less waits up to 300 ms for a second press.
 
+### Dictate & Translate (beta)
+
+Speak in one language and insert the translation in another. Tiny Voice uses
+[TinyTranslate](https://github.com/dkaraush/tinytranslate) on your Mac.
+The translation shortcut starts **off**. Your usual shortcut still dictates
+in the language you speak.
+
+1. Choose **Dictate & Translate** in the waveform menu or click the
+   translation icon in Settings.
+2. Select a destination under **Translate into**. Under **Speech languages**,
+   download each direction you need. Use **Language packs** to add more
+   speech recognition languages.
+3. Turn on **Translation shortcut**. Click its keys to change them.
+4. Focus a text field and hold **Control + Shift + T**. Release to translate.
+   You can also double-tap for hands-free dictation. Press **Esc** to cancel
+   before delivery.
+
+<p align="center"><img src="docs/translate.png" width="510" alt="Translation settings with English selected and three downloadable translation directions."></p>
+
+Tiny Voice detects the spoken language from your installed speech packs,
+even if you set a fixed language for ordinary dictation. Choose from
+**82 output languages**. A destination needs no speech pack. Speech variants
+can share a translation model. Kurdish translation uses Kurmanji. Sorani
+input is unsupported. If you already speak the target language, Tiny Voice
+keeps the transcript.
+
+| Example | Extra download | Extra disk space |
+| --- | ---: | ---: |
+| Italian → English, first pair | 44.5 MiB | 50.5 MiB |
+| Add Spanish → English | 9.9 MiB | 11.5 MiB |
+| Add English → Italian | 13.8 MiB | 15.8 MiB |
+
+Translation weights are optional. **Installed packs** lists directions
+across all destinations. Removing a direction keeps files used by others.
+
+With **Live transcription** on, the overlay shows your speech as you dictate.
+Translation starts from the corrected final transcript and appears progressively
+after release. Only the completed result goes to the clipboard or active app,
+according to your dictation preferences. Use **Original** in Tiny Voice or
+**Copy original** in the waveform menu to recover the source.
+
+Tiny Voice tries to preserve names, dictionary spellings, URLs, email addresses,
+numbers and technical identifiers. If a direction is missing or a protected
+item fails validation, the source stays in Tiny Voice and automatic delivery
+is skipped. Names can go undetected and translation can change the meaning.
+Check important messages before sending.
+
+[See the M1 test results](docs/BENCHMARKS.md#dictate--translate-beta) for
+three timed replays in each mode and 320 multilingual translation checks.
+
 ### Personal dictionary
 
 In the waveform menu, choose **Personal dictionary**. Enter what the recognizer
@@ -216,6 +272,8 @@ choose **Copy** or **Remove**. **Clear all** keeps your duration setting.
 Turning history off deletes saved entries after confirmation.
 
 History stores the final corrected text, language and time on this Mac.
+For translated dictations, it saves the original and translation together
+as one entry. Search either text and switch between them before copying.
 It excludes audio, drafts, cancelled dictations and imported files. Tiny Voice
 expires entries while running and checks again on launch and wake. If the
 app is closed at expiry, cleanup runs on the next launch. Clearing history
@@ -285,7 +343,10 @@ Tiny Voice checks SHA-256 hashes before and after
 decompression and saves each model atomically. An update preserves the
 existing selection, including packs you removed.
 
-The app fetches models from the pinned upstream GitHub revision.
+The app downloads models from pinned upstream GitHub revisions. Optional
+translation downloads come from [TinyTranslate](https://github.com/dkaraush/tinytranslate/tree/f288daba198a8ff34afe7817fe2fa82f6eebfdb7/models)
+and live in `~/Library/Application Support/TinyVoce/Translation/`.
+For speech recognition,
 [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR) hosts the
 model card and training resources. Installed packs live in
 `~/Library/Application Support/TinyVoce/Models/` for compatibility with
@@ -334,12 +395,15 @@ pack from Settings before dictating.
 Silero detects speech. A lightweight decoder handles live captions while
 the TinyASR Rust decoder uses beam width 8 for final text. Four CPU workers
 share the work. The decoder reuses buffers and skips candidates below
-the beam cutoff.
+the beam cutoff. The translation path uses TinyTranslate with beam width 2
+and two Rust worker threads. It warms one direction while recording and
+unloads the translation model after about 90 seconds of inactivity.
 
 ```sh
 make check              # Model verification, removal and silence handling
 .build/Check --network  # Optional end-to-end French/German pack download
 make test               # UI, insertion, stereo M4A import and synthetic dictation
+bash script/test_translation.sh --online  # Optional download and speech-to-translation test
 make replay             # Build the local latency measurement tool
 python3 scripts/starter_benchmark.py  # Test the four starter languages
 ```

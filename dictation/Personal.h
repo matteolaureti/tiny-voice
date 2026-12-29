@@ -11,6 +11,7 @@
 - (NSString *)correct:(NSString *)text;
 - (BOOL)retainDays:(NSInteger)days;
 - (BOOL)remember:(NSString *)text language:(NSString *)language;
+- (BOOL)remember:(NSString *)text language:(NSString *)language original:(NSString *)original source:(NSString *)source;
 - (BOOL)removeEntry:(NSDictionary *)entry;
 - (BOOL)purge;
 @end

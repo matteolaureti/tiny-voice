@@ -1,4 +1,5 @@
 #import "Packs.h"
+#import "ModelData.h"
 #import "Strings.h"
 #include <CommonCrypto/CommonDigest.h>
 #include <zlib.h>
@@ -67,7 +68,7 @@ NSString *languageTitle(NSString *code) {
         return name;
     return [NSString stringWithFormat:@"%@ · %@", name, writingSystemTitle(code) ?: [code substringFromIndex:base.length + 1]];
 }
-static BOOL matches(NSData *data, NSNumber *size, NSString *hash) {
+BOOL matchesModelData(NSData *data, NSNumber *size, NSString *hash) {
     if (!data || data.length != size.unsignedLongLongValue || data.length > UINT32_MAX)
         return NO;
     unsigned char bytes[CC_SHA256_DIGEST_LENGTH];
@@ -76,6 +77,30 @@ static BOOL matches(NSData *data, NSNumber *size, NSString *hash) {
     for (unsigned char c : bytes)
         [digest appendFormat:@"%02x", c];
     return [hash isEqual:digest];
+}
+NSString *unpackModelData(NSData *compressed, NSDictionary *p, NSString *directory, NSString *path) {
+    if (!matchesModelData(compressed, p[@"download"], p[@"compressed"]))
+        return TV(@"Incomplete or invalid download");
+    NSMutableData *raw = [NSMutableData dataWithLength:[p[@"bytes"] unsignedIntegerValue]];
+    z_stream s = {};
+    s.next_in = (Bytef *)compressed.bytes;
+    s.avail_in = (uInt)compressed.length;
+    s.next_out = (Bytef *)raw.mutableBytes;
+    s.avail_out = (uInt)raw.length;
+    if (inflateInit2(&s, 16 + MAX_WBITS) != Z_OK)
+        return TV(@"Unable to decompress");
+    int status = inflate(&s, Z_FINISH);
+    inflateEnd(&s);
+    if (status != Z_STREAM_END || s.total_out != raw.length || !matchesModelData(raw, p[@"bytes"], p[@"sha256"]))
+        return TV(@"Model integrity check failed");
+    NSError *error = nil;
+    if (![NSFileManager.defaultManager createDirectoryAtPath:directory
+                                 withIntermediateDirectories:YES
+                                                  attributes:nil
+                                                       error:&error] ||
+        ![raw writeToFile:path options:NSDataWritingAtomic error:&error])
+        return error.localizedDescription ?: TV(@"Could not save file");
+    return nil;
 }
 @implementation Packs {
     NSString *_revision;
@@ -124,7 +149,7 @@ static BOOL matches(NSData *data, NSNumber *size, NSString *hash) {
         return nil;
     NSString *file = [self path:p];
     NSData *raw = [NSData dataWithContentsOfFile:file options:NSDataReadingMappedIfSafe error:nil];
-    return matches(raw, p[@"bytes"], p[@"sha256"]) ? file : nil;
+    return matchesModelData(raw, p[@"bytes"], p[@"sha256"]) ? file : nil;
 }
 - (NSDictionary *)routes {
     NSMutableDictionary *routes = [NSMutableDictionary dictionary];
@@ -140,28 +165,8 @@ static BOOL matches(NSData *data, NSNumber *size, NSString *hash) {
     return routes;
 }
 - (NSString *)install:(NSDictionary *)p gzip:(NSData *)compressed {
-    if (![_all containsObject:p] || !matches(compressed, p[@"download"], p[@"compressed"]))
-        return TV(@"Incomplete or invalid download");
-    NSMutableData *raw = [NSMutableData dataWithLength:[p[@"bytes"] unsignedIntegerValue]];
-    z_stream s = {};
-    s.next_in = (Bytef *)compressed.bytes;
-    s.avail_in = (uInt)compressed.length;
-    s.next_out = (Bytef *)raw.mutableBytes;
-    s.avail_out = (uInt)raw.length;
-    if (inflateInit2(&s, 16 + MAX_WBITS) != Z_OK)
-        return TV(@"Unable to decompress");
-    int status = inflate(&s, Z_FINISH);
-    inflateEnd(&s);
-    if (status != Z_STREAM_END || s.total_out != raw.length || !matches(raw, p[@"bytes"], p[@"sha256"]))
-        return TV(@"Model integrity check failed");
-    NSError *error = nil;
-    if (![NSFileManager.defaultManager createDirectoryAtPath:_directory
-                                 withIntermediateDirectories:YES
-                                                  attributes:nil
-                                                       error:&error] ||
-        ![raw writeToFile:[self path:p] options:NSDataWritingAtomic error:&error])
-        return error.localizedDescription ?: TV(@"Could not save file");
-    return nil;
+    if (![_all containsObject:p]) return TV(@"Unknown pack");
+    return unpackModelData(compressed, p, _directory, [self path:p]);
 }
 - (void)download:(NSDictionary *)p completion:(void (^)(NSString *))done {
     if (![_all containsObject:p]) {

@@ -7,6 +7,7 @@
 @property BOOL shortcutActive;
 - (void)cancelRecording;
 @property(copy) void (^complete)(void);
+@property(copy) void (^translate)(void);
 @property(copy) void (^manage)(void);
 @property(copy) void (^library)(BOOL history);
 @property(copy) void (^language)(NSInteger index);

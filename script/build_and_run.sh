@@ -53,7 +53,8 @@ else
     python3 scripts/models.py
     cp .build/models/en-es-it-pt.tzf.gz "$contents/Resources/"
 fi
-cp dictation/packs.json .build/models/{tinylid.bin,silero_vad.onnx} "$contents/Resources/"
+cp dictation/translate.json dictation/packs.json .build/models/{tinylid.bin,silero_vad.onnx} "$contents/Resources/"
+cp vendor/tinytranslate/LICENSE-EXCEPTION.md "$contents/Resources/TinyTranslate-LICENSE-EXCEPTION.md"
 cp LICENSE THIRD_PARTY.md dictation/*-LICENSE.txt "$contents/Resources/"
 chmod 644 "$contents/Resources/"*
 cat > "$contents/Info.plist" <<'PLIST'
@@ -67,8 +68,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>TinyVoice</string>
 <key>CFBundleIdentifier</key><string>local.tinyvoce.beam8</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>14</string>
-<key>CFBundleShortVersionString</key><string>0.8.0</string>
+<key>CFBundleVersion</key><string>15</string>
+<key>CFBundleShortVersionString</key><string>0.9.0</string>
 <key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -124,11 +125,18 @@ case "$mode" in
         say -v Samantha -o "$tmp/voice.aiff" 'Tomorrow morning I am taking the train to London. This is a sample recording for the speech recognition test.'
         afconvert -f WAVE -d LEI16@16000 -c 1 "$tmp/voice.aiff" "$tmp/voice.wav"
         afconvert -f m4af -d aac@44100 -c 2 "$tmp/voice.aiff" "$tmp/voice.m4a"
-        open -n -g "$app" --args -TestAudio "$tmp/voice.m4a" -TestMenu YES -SetupComplete YES -TestPacks "$PWD/.build/models" -TestWav "$tmp/voice.wav" -TestOutput "$tmp/result.json"
+        options=()
+        if [[ -n "${TV_TEST_TRANSLATION_PACKS:-}" ]]; then
+            options=(-TestTranslate it -TestTranslationPacks "$TV_TEST_TRANSLATION_PACKS")
+        fi
+        open -n -g "$app" --args -TestAudio "$tmp/voice.m4a" -TestMenu YES -SetupComplete YES -TestPacks "$PWD/.build/models" -TestWav "$tmp/voice.wav" -TestOutput "$tmp/result.json" ${options[@]+"${options[@]}"}
         for ((i=0;i<300;i++)); do
             if [[ -s "$tmp/result.json" ]]; then
                 cat "$tmp/result.json"
                 python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); assert v["ok"] and v["language"]=="en" and set(v["languages"])=={"it","en","es","pt"} and v["key_ms"]>0 and v["partials"]>0' "$tmp/result.json"
+                if [[ -n "${TV_TEST_TRANSLATION_PACKS:-}" ]]; then
+                    python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); assert v["translated"] and v["translation_partials"]>0 and v["output_language"]=="it"' "$tmp/result.json"
+                fi
                 exit 0
             fi
             sleep .25

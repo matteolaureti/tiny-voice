@@ -14,7 +14,7 @@ How would you like to dictate?|Come vuoi dettare?|¿Cómo quieres dictar?|Commen
 Dictation language|Lingua del dettato|Idioma del dictado|Langue de dictée|Diktiersprache|Idioma do ditado
 Your voice is transcribed on this Mac.|La voce viene trascritta direttamente sul Mac.|Tu voz se transcribe en este Mac.|Votre voix est transcrite sur ce Mac.|Deine Stimme wird auf diesem Mac transkribiert.|A sua voz é transcrita neste Mac.
 You can grant access later.|Puoi concedere i permessi anche in seguito.|Puedes conceder los permisos más tarde.|Vous pouvez accorder les autorisations plus tard.|Du kannst die Zugriffe auch später erlauben.|Pode conceder as permissões mais tarde.
-Hold the shortcut while you speak.|Tieni premuta la scorciatoia per parlare.|Mantén pulsado el atajo para hablar.|Maintenez le raccourci enfoncé pour parler.|Halte zum Sprechen die Tastenkombination gedrückt.|Mantenha o atalho premido para falar.
+Hold the shortcut while you speak.|Tieni premuta la scorciatoia per parlare.|Mantén pulsado el atajo para hablar.|Maintenez le raccourci enfoncé pour parler.|Halte die Tasten beim Sprechen gedrückt.|Mantenha o atalho premido para falar.
 Language packs|Pacchetti lingua|Paquetes de idiomas|Packs de langues|Sprachpakete|Pacotes de idiomas
 Loading…|Caricamento…|Cargando…|Chargement…|Wird geladen…|A carregar…
 Manage…|Gestisci…|Gestionar…|Gérer…|Verwalten…|Gerir…
@@ -180,3 +180,21 @@ Turn off history and delete all dictations?|Disattivare la cronologia ed elimina
 Undo|Annulla modifica|Deshacer|Annuler la modification|Widerrufen|Desfazer
 Redo|Ripristina|Rehacer|Rétablir|Wiederholen|Refazer
 Cut|Taglia|Cortar|Couper|Ausschneiden|Cortar
+Dictate & Translate|Detta e traduci|Dicta y traduce|Dicter et traduire|Diktieren und übersetzen|Ditar e traduzir
+Automatic language detection. Translation stays on this Mac.|Rilevamento automatico della lingua e traduzione sul Mac.|Detección automática del idioma y traducción en este Mac.|Détection automatique de la langue et traduction sur ce Mac.|Automatische Spracherkennung und Übersetzung auf diesem Mac.|Deteção automática do idioma e tradução neste Mac.
+Translate into|Traduci in|Traducir al|Traduire en|Übersetzen in|Traduzir para
+Translation shortcut|Scorciatoia di traduzione|Atajo de traducción|Raccourci de traduction|Tastenkürzel zum Übersetzen|Atalho de tradução
+Speech languages|Lingue parlate|Idiomas hablados|Langues parlées|Gesprochene Sprachen|Idiomas falados
+No translation packs installed|Nessun pacchetto di traduzione installato|No hay paquetes de traducción instalados|Aucun pack de traduction installé|Keine Übersetzungspakete installiert|Sem pacotes de tradução instalados
+Download another speech language|Scarica un’altra lingua per la dettatura|Descarga otro idioma de dictado|Téléchargez une autre langue de dictée|Lade eine weitere Diktiersprache|Transfira outro idioma para ditado
+Shared files are kept while another pack needs them.|I file condivisi restano finché servono ad altri pacchetti.|Se conservan los archivos que usan otros paquetes.|Les fichiers utilisés par d’autres packs sont conservés.|Von anderen Paketen genutzte Dateien bleiben erhalten.|Os ficheiros usados por outros pacotes são mantidos.
+Download a direction to translate offline.|Scarica una coppia di lingue per tradurre offline.|Descarga un par de idiomas para traducir sin conexión.|Téléchargez une paire de langues pour traduire hors ligne.|Lade ein Sprachpaar für die Offline-Übersetzung.|Transfira um par de idiomas para traduzir offline.
+Translation|Traduzione|Traducción|Traduction|Übersetzung|Tradução
+Original|Originale|Original|Original|Original|Original
+Copy original|Copia originale|Copiar original|Copier l’original|Original kopieren|Copiar original
+Translating…|Traduzione…|Traduciendo…|Traduction…|Übersetzen…|A traduzir…
+Cancelled|Annullato|Cancelado|Annulé|Abgebrochen|Cancelado
+Download %@ → %@ in Tiny Voice|Scarica %@ → %@ in Tiny Voice|Descarga %@ → %@ en Tiny Voice|Téléchargez %@ → %@ dans Tiny Voice|Lade %@ → %@ in Tiny Voice|Transfira %@ → %@ no Tiny Voice
+Check the original in Tiny Voice|Controlla l’originale in Tiny Voice|Revisa el original en Tiny Voice|Vérifiez l’original dans Tiny Voice|Prüfe das Original in Tiny Voice|Verifique o original no Tiny Voice
+Translation unavailable for this language|Traduzione non disponibile per questa lingua|Traducción no disponible para este idioma|Traduction indisponible pour cette langue|Übersetzung für diese Sprache nicht verfügbar|Tradução indisponível para este idioma
+Copy translation|Copia traduzione|Copiar traducción|Copier la traduction|Übersetzung kopieren|Copiar tradução

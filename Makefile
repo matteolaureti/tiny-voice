@@ -3,13 +3,10 @@ SHELL := /bin/bash
 app:
 	./script/build_and_run.sh --build
 
-runtime: .build/libtinyasr.a
+runtime: .build/libtinyvoice.a
 
-.build/libtinyasr.a: $(wildcard vendor/tinyasr/src/*.rs vendor/tinyasr/src/lid/*.rs) Makefile
-	mkdir -p .build
-	MACOSX_DEPLOYMENT_TARGET=15.0 rustc --edition 2024 --crate-name tinyasr --crate-type staticlib \
-	  --cfg 'feature="std"' --cfg 'feature="c-api"' -C opt-level=3 -C panic=abort \
-	  -C codegen-units=1 --remap-path-prefix "$(CURDIR)=." vendor/tinyasr/src/lib.rs -o $@
+.build/libtinyvoice.a: $(wildcard vendor/tinyasr/src/*.rs vendor/tinyasr/src/lid/*.rs vendor/tinytranslate/src/*.rs) dictation/Runtime.rs script/runtime.sh Makefile
+	bash script/runtime.sh
 
 models:
 	python3 scripts/models.py
@@ -23,4 +20,5 @@ replay: models
 
 test: check
 	bash script/test_ui.sh
+	bash script/test_translation.sh
 	./script/build_and_run.sh --test

@@ -26,6 +26,10 @@
     NSCAssert(_checkUpdates.target == _updateController, @"Manual update route missing");
 #endif
 
+    NSCAssert(_translateMenu.enabled && !_translationBinding.active(), @"Translation must be opt-in");
+    [menu performActionForItemAtIndex:[menu indexOfItem:_translateMenu]];
+    NSCAssert(_translatePanel.window.visible && !_setup && _copyOriginal.hidden, @"Translation menu");
+    [_translatePanel.window performClose:nil];
     for (NSString *title in @[TV(@"Personal dictionary"), TV(@"History")]) {
         [menu performActionForItemAtIndex:[menu indexOfItemWithTitle:title]];
         NSCAssert(_library.window.visible && [_library.window.title isEqual:title], @"Library menu route");
@@ -37,15 +41,25 @@
     NSInteger clipboard = NSPasteboard.generalPasteboard.changeCount;
     _previousText = @"Before";
     _text.string = @"Unfinished draft";
-    _source = 2;
+    _source = 4;
+    _destination = @"it";
+    _translationJob = [NSProgress discreteProgressWithTotalUnitCount:1];
     _state = Recording;
     ++_take;
     [_overlay show];
     _gesture.begin(clockSeconds(), true);
     [self press:NO source:2];
+    NSCAssert(!_gesture.waiting() && _state == Recording, @"Wrong shortcut stopped translation");
+    [self press:NO source:4];
     NSCAssert(_gesture.waiting(), @"Short tap should arm the shortcut");
-    [self press:YES source:2];
-    [self press:NO source:2];
+    EventRef down = nullptr;
+    EventHotKeyID translationID = {'TbIt',3};
+    NSCAssert(CreateEvent(nullptr, kEventClassKeyboard, kEventHotKeyPressed, GetCurrentEventTime(),
+                          kEventAttributeNone, &down) == noErr, @"Cannot create translation event");
+    SetEventParameter(down,kEventParamDirectObject,typeEventHotKeyID,sizeof(translationID),&translationID);
+    NSCAssert(shortcut(nullptr,down,(__bridge void *)self)==noErr, @"Translation shortcut missing");
+    ReleaseEvent(down);
+    [self press:NO source:4];
     NSCAssert(_gesture.locked() && _state == Recording, @"Second release must not stop recording");
     NSCAssert(![[_overlay valueForKey:@"panel"] ignoresMouseEvents], @"Missing floating controls");
     EventRef escape = nullptr;
@@ -65,12 +79,55 @@
           NSCAssert(self->_state == Ready && [self->_text.string isEqual:@"Before"], @"Discard failed");
           NSCAssert(NSPasteboard.generalPasteboard.changeCount == clipboard, @"Discard changed the clipboard");
           NSCAssert([[self->_overlay valueForKey:@"panel"] ignoresMouseEvents], @"Overlay retained clicks");
+          [self checkTranslationDelivery];
           self->_text.string = @"";
           self->_copy.enabled = NO;
           resume();
         });
       });
     });
+}
+- (void)checkTranslationDelivery {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSDictionary *old = [defaults volatileDomainForName:NSArgumentDomain];
+    NSMutableDictionary *test = [old mutableCopy];
+    test[@"AutoCopy"] = @NO;
+    [defaults setVolatileDomain:test forName:NSArgumentDomain];
+    NSCAssert(![defaults boolForKey:@"AutoCopy"], @"Unexpected clipboard setting");
+    NSInteger clipboard = NSPasteboard.generalPasteboard.changeCount;
+    NSString *output = _testOutput;
+    _testOutput = nil;
+    _released = clockSeconds();
+    _source = 4;
+    _destination = @"it";
+    _translationJob = [NSProgress discreteProgressWithTotalUnitCount:1];
+    _state = Processing;
+    TranslationInsertion *target = [TranslationInsertion new];
+    _insertion = target;
+    [self deliver:@"Buongiorno" original:@"Good morning" issue:nil end:_released replay:NO];
+    [self menuNeedsUpdate:_icon.menu];
+    NSCAssert([target.inserted isEqual:@"Buongiorno"] && !_copyOriginal.hidden && !_version.hidden,
+              @"Only the translation should be delivered");
+    _previousText = _text.string;
+    _source = 4;
+    _destination = @"it";
+    _translationJob = [NSProgress discreteProgressWithTotalUnitCount:1];
+    _state = Processing;
+    target = [TranslationInsertion new];
+    _insertion = target;
+    [self cancelShortcut];
+    [self deliver:@"Ignored" original:@"Discard" issue:nil end:_released replay:NO];
+    NSCAssert(!target.inserted && [_text.string isEqual:@"Buongiorno"] && _state == Ready, @"Late cancellation");
+    _source = 4;
+    _destination = @"it";
+    _translationJob = [NSProgress discreteProgressWithTotalUnitCount:1];
+    _state = Processing;
+    _insertion = target;
+    [self deliver:@"Keep source" original:nil issue:@"Missing pack" end:_released replay:NO];
+    NSCAssert(!target.inserted && [_text.string isEqual:@"Keep source"] && _version.hidden, @"Unsafe fallback");
+    NSCAssert(clipboard==NSPasteboard.generalPasteboard.changeCount && !_personal.entries.count, @"Unexpected write");
+    [defaults setVolatileDomain:old forName:NSArgumentDomain];
+    _testOutput = output;
 }
 - (void)runReplayTests {
     NSString *input = [NSUserDefaults.standardUserDefaults stringForKey:@"TestAudio"];

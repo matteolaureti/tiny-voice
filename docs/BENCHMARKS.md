@@ -12,6 +12,57 @@ M1 with 8 GB of memory. Each test below answers a different question.
 | [Language detection](#detection-and-file-throughput) | **12/12** | 3 synthetic clips in each of 4 languages |
 | [App footprint](#memory-and-disk-use) | **106.2 MB** | Installed app open, one snapshot |
 
+## Dictate & Translate beta
+
+These are development checks for 0.9.0. They use synthetic inputs, separate
+from the older dictation benchmarks below. They test delivery and preservation
+of selected strings. They cannot establish general translation accuracy.
+
+### From simulated release to translated text
+
+On an M1 MacBook Air with 8 GB of memory and macOS 27.2.1, the isolated
+Sparkle test app replayed one short Italian clip generated with the Alice
+system voice at normal speed. The source language was detected automatically.
+We started a new process for each replay and alternated which mode ran first.
+The translation model could load while the audio played. The app confirmed
+the Italian → English direction was ready before release in all three trials.
+
+| Mode | Three runs from release | Median | Peak memory range |
+| --- | --- | ---: | ---: |
+| TinyASR Beam 8 | 285, 299, 282 ms | 285 ms | 151–153 MB |
+| TinyASR Beam 8 + TinyTranslate Beam 2 | 398, 1,085, 351 ms | 398 ms | 212–217 MB |
+
+The timer includes the audio tail and stops at the completed text. It excludes
+microphone startup and pasting. Memory is the process peak reported by
+`/usr/bin/time -l`, in decimal MB. Background load varied. Three repeats of
+one sentence give a sense of the extra work, with too little data to predict
+latency for a different speaker, language, machine or length of dictation.
+The slower trial is included. Longer translations generate more tokens.
+
+### Protected terms
+
+We ran 16 synthetic cases in all 20 directed pairs among English, Italian,
+Spanish, Mandarin and Japanese. Of the 320 translation attempts, 240 had
+specific literal requirements, including email addresses, links, version
+numbers, filenames, product names and dictionary phrases. The app returned
+237 of these, retaining all 511 expected occurrences in those results.
+The other three were withheld because a protected item was missing or joined
+to another word. The 80 cases without specified literal requirements returned
+text. Correct strings can still appear in a mistranslation.
+
+A separate stress check preserved every identifier in synthetic messages with
+31, 32, 33, 40 and 65 distinct codes. Tiny Voice splits longer inputs at
+sentence boundaries or spaces between protected spans when necessary.
+If a safe split or final validation fails, it keeps the source in the app
+and skips automatic delivery.
+
+To run the public integrity and recovery tests offline, use
+`bash script/test_translation.sh` after setting up the build toolchain.
+Add `--online` to download the English ↔ Italian models into a temporary
+directory, run live decoding and test a synthetic English dictation in the
+isolated app. That command checks functionality. It does not reproduce the
+timing table or the entire multilingual evaluation.
+
 ## Private recordings · Tiny Voice 0.6.1
 
 We used the app's BeamEngine through Replay on macOS 27.2.1 with the

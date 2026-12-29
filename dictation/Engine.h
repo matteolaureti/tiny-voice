@@ -7,6 +7,8 @@ static inline double clockSeconds() {
 static constexpr double audioTail = 0.200;
 @interface BeamEngine : NSObject
 @property(copy) void (^preview)(NSString *);
+// Called on the engine queue if automatic detection resolves during capture.
+@property(copy) void (^identified)(NSString *language);
 - (void)stopPreview;
 - (void)padTail;
 @property(readonly) NSArray<NSString *> *languages;

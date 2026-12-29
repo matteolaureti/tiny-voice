@@ -64,15 +64,16 @@ bool VoiceShortcut::valid() const {
         return false;
     return keyName(key).length > 0;
 }
-VoiceShortcut VoiceShortcut::read(NSUserDefaults *defaults) {
-    NSDictionary *d = [defaults dictionaryForKey:@"VoiceShortcut"];
+VoiceShortcut VoiceShortcut::read(NSUserDefaults *defaults, bool translate) {
+    VoiceShortcut fallback = translate ? translationDefault() : VoiceShortcut{};
+    NSDictionary *d = [defaults dictionaryForKey:translate ? @"TranslateShortcut" : @"VoiceShortcut"];
     if (![d[@"key"] isKindOfClass:NSNumber.class] || ![d[@"mods"] isKindOfClass:NSNumber.class])
-        return {};
+        return fallback;
     VoiceShortcut choice{[d[@"key"] unsignedIntValue], [d[@"mods"] unsignedIntValue]};
-    return choice.valid() ? choice : VoiceShortcut{};
+    return choice.valid() ? choice : fallback;
 }
-void VoiceShortcut::save(NSUserDefaults *defaults) const {
-    [defaults setObject:@{@"key" : @(key), @"mods" : @(mods)} forKey:@"VoiceShortcut"];
+void VoiceShortcut::save(NSUserDefaults *defaults, bool translate) const {
+    [defaults setObject:@{@"key" : @(key), @"mods" : @(mods)} forKey:translate ? @"TranslateShortcut" : @"VoiceShortcut"];
 }
 static UInt32 carbonFlags(NSEventModifierFlags modifiers) {
     UInt32 flags = 0;
@@ -156,7 +157,7 @@ NSString *VoiceShortcut::title() const { return [keys() componentsJoinedByString
 }
 @end
 
-bool VoiceBinding::bind(VoiceShortcut candidate) {
+bool VoiceBinding::bind(VoiceShortcut candidate, UInt32 identifier) {
     if (!candidate.valid())
         return false;
     if (active() && candidate == selected)
@@ -169,7 +170,7 @@ bool VoiceBinding::bind(VoiceShortcut candidate) {
         if (!onHold)
             return false;
         nextMonitor = [[VoiceModifierMonitor alloc] initWithFlags:candidate.mods action:onHold];
-    } else if (RegisterEventHotKey(candidate.key, candidate.mods, {'TbIt', 1}, GetApplicationEventTarget(),
+    } else if (RegisterEventHotKey(candidate.key, candidate.mods, {'TbIt', identifier}, GetApplicationEventTarget(),
                                    kEventHotKeyExclusive, &next) != noErr) {
         return false;
     }
@@ -188,4 +189,28 @@ void VoiceBinding::close() {
         UnregisterEventHotKey(hot);
     hot = nullptr;
     monitor = nil;
+}
+
+NSEvent *recordShortcutKey(NSEvent *event, UInt32 &held, void (^apply)(VoiceShortcut),
+                           void (^cancel)(void), void (^hint)(BOOL chord)) {
+    if (event.type == NSEventTypeFlagsChanged) {
+        UInt32 flags = VoiceShortcut::fromEvent(event).mods;
+        VoiceShortcut chord{VoiceShortcut::modifiersOnly, held};
+        if ((held & ~flags) && chord.valid()) {
+            // A regular key pressed before release takes precedence over the chord.
+            apply(chord);
+        } else {
+            held = flags;
+            hint(VoiceShortcut{VoiceShortcut::modifiersOnly, flags}.valid());
+        }
+        return event;
+    }
+    if (event.isARepeat)
+        return nil;
+    if (event.keyCode == kVK_Escape || event.keyCode == kVK_Tab) {
+        cancel();
+        return event.keyCode == kVK_Tab ? event : nil;
+    }
+    apply(VoiceShortcut::fromEvent(event));
+    return nil;
 }

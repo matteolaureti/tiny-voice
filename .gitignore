@@ -27,3 +27,4 @@ __pycache__/
 *.provisionprofile
 .env*
 *.local
+*.ttpack
