@@ -19,8 +19,9 @@ Apple Silicon · macOS 15+ · Free and open source</p>
 Click a text field in your editor, email or chat. Hold **Control + Option + D**
 and speak. Release the keys to insert the final text.
 
-- **[Dictate and translate](#dictate--translate-beta).** Use a separate shortcut to
-  write in another language. Download only the directions you need.
+- **[Dictate and translate](#dictate--translate-beta).** Choose your target
+  language in the main window. Use a separate shortcut or hold the
+  translation button.
 - **Switch languages between messages.** Automatic detection picks from your
   installed languages each time you dictate.
 - **Keep the script you use on your Mac.** Dictate Mandarin in Simplified
@@ -200,17 +201,30 @@ Speak in one language and insert the translation in another. Tiny Voice uses
 The translation shortcut starts **off**. Your usual shortcut still dictates
 in the language you speak.
 
-1. Choose **Dictate & Translate** in the waveform menu or click the
-   translation icon in Settings.
-2. Select a destination under **Translate into**. Under **Speech languages**,
-   download each direction you need. Use **Language packs** to add more
-   speech recognition languages.
-3. Turn on **Translation shortcut**. Click its keys to change them.
+1. In the main window, choose **Translate into**. Destinations you can
+   use offline appear first with a checkmark.
+2. Open **Speech languages** and choose the pair you need. To add a language
+   you speak, choose **Language packs** in the same menu.
+3. Turn on **Translation shortcut**. Click the keys to change them.
 4. Focus a text field and hold **Control + Shift + T**. Release to translate.
    You can also double-tap for hands-free dictation. Press **Esc** to cancel
    before delivery.
 
-<p align="center"><img src="docs/translate.png" width="510" alt="Translation settings with English selected and three downloadable translation directions."></p>
+<p align="center"><img src="docs/home.png" width="510" alt="Tiny Voice with English selected for translation, three available source languages and Control Shift T enabled."></p>
+
+**Prefer the mouse?** Once a pair is ready, use **Hold to translate** beside
+**Hold to dictate**. The button works even with the translation shortcut off.
+It shows the result in Tiny Voice and follows your clipboard preference.
+Use the shortcut to insert a translation in another app.
+
+**Keep working while packs download.** Queue more pairs, change the destination
+or close the window. Tiny Voice shows the progress of each download and lets
+you cancel individual requests. You can dictate with installed languages while
+a new one downloads. A new speech pack becomes available after the current
+dictation finishes. Keep Tiny Voice running until the downloads finish.
+
+Choose **…** in the main window or **Dictate & Translate** in the waveform
+menu to open [translation settings](docs/translate.png) and manage all pairs.
 
 Tiny Voice detects the spoken language from your installed speech packs,
 even if you set a fixed language for ordinary dictation. Choose from

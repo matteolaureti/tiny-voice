@@ -78,7 +78,8 @@ BOOL matchesModelData(NSData *data, NSNumber *size, NSString *hash) {
         [digest appendFormat:@"%02x", c];
     return [hash isEqual:digest];
 }
-NSString *unpackModelData(NSData *compressed, NSDictionary *p, NSString *directory, NSString *path) {
+static NSString *unpack(NSData *compressed, NSDictionary *p, NSString *directory, NSString *path,
+                        ModelTransfer *transfer) {
     if (!matchesModelData(compressed, p[@"download"], p[@"compressed"]))
         return TV(@"Incomplete or invalid download");
     NSMutableData *raw = [NSMutableData dataWithLength:[p[@"bytes"] unsignedIntegerValue]];
@@ -93,6 +94,7 @@ NSString *unpackModelData(NSData *compressed, NSDictionary *p, NSString *directo
     inflateEnd(&s);
     if (status != Z_STREAM_END || s.total_out != raw.length || !matchesModelData(raw, p[@"bytes"], p[@"sha256"]))
         return TV(@"Model integrity check failed");
+    if (transfer.cancelled) return TV(@"Cancelled");
     NSError *error = nil;
     if (![NSFileManager.defaultManager createDirectoryAtPath:directory
                                  withIntermediateDirectories:YES
@@ -102,6 +104,55 @@ NSString *unpackModelData(NSData *compressed, NSDictionary *p, NSString *directo
         return error.localizedDescription ?: TV(@"Could not save file");
     return nil;
 }
+NSString *unpackModelData(NSData *compressed, NSDictionary *p, NSString *directory, NSString *path) {
+    return unpack(compressed, p, directory, path, nil);
+}
+
+@interface ModelTransfer ()
+@property(atomic, readwrite) BOOL cancelled;
+@end
+
+@implementation ModelTransfer {
+    NSURLSessionDownloadTask *_task;
+    NSUInteger _completed;
+}
+- (NSUInteger)receivedBytes {
+    return MIN(_totalBytes, _completed + (NSUInteger)MAX(0LL, _task.countOfBytesReceived));
+}
+- (void)cancel {
+    self.cancelled = YES;
+    [_task cancel];
+}
+- (void)fetchURL:(NSURL *)url part:(NSDictionary *)part directory:(NSString *)directory
+            path:(NSString *)path completion:(void (^)(NSString *))done {
+    if (self.cancelled) {
+        done(TV(@"Cancelled"));
+        return;
+    }
+    NSURLSessionConfiguration *config = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    config.timeoutIntervalForResource = 180;
+    config.HTTPCookieStorage = nil;
+    config.URLCache = nil;
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:config];
+    _task = [session downloadTaskWithURL:url completionHandler:^(NSURL *file, NSURLResponse *response, NSError *error) {
+        NSHTTPURLResponse *http = [response isKindOfClass:NSHTTPURLResponse.class] ? (id)response : nil;
+        NSString *failure = TV(@"Download unavailable");
+        if (self.cancelled) failure = TV(@"Cancelled");
+        else if (!error && http.statusCode == 200 && file) {
+            NSData *gzip = [NSData dataWithContentsOfURL:file options:NSDataReadingMappedIfSafe error:nil];
+            failure = unpack(gzip, part, directory, path, self);
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!failure) self->_completed += [part[@"download"] unsignedIntegerValue];
+            self->_task = nil;
+            done(failure);
+        });
+    }];
+    [_task resume];
+    [session finishTasksAndInvalidate];
+}
+@end
+
 @implementation Packs {
     NSString *_revision;
 }
@@ -168,7 +219,7 @@ NSString *unpackModelData(NSData *compressed, NSDictionary *p, NSString *directo
     if (![_all containsObject:p]) return TV(@"Unknown pack");
     return unpackModelData(compressed, p, _directory, [self path:p]);
 }
-- (void)download:(NSDictionary *)p completion:(void (^)(NSString *))done {
+- (void)download:(NSDictionary *)p transfer:(ModelTransfer *)transfer completion:(void (^)(NSString *))done {
     if (![_all containsObject:p]) {
         done(TV(@"Unknown pack"));
         return;
@@ -176,26 +227,8 @@ NSString *unpackModelData(NSData *compressed, NSDictionary *p, NSString *directo
     NSString *url =
         [NSString stringWithFormat:@"https://raw.githubusercontent.com/dkaraush/tinyasr/%@/models/%@.tzf.gz",
                                    _revision, p[@"name"]];
-    auto conf = NSURLSessionConfiguration.ephemeralSessionConfiguration;
-    conf.timeoutIntervalForResource = 180;
-    NSURLSession *session = [NSURLSession sessionWithConfiguration:conf];
-    [[session downloadTaskWithURL:[NSURL URLWithString:url]
-                completionHandler:^(NSURL *file, NSURLResponse *r, NSError *error) {
-                  NSString *failure = error.localizedDescription;
-                  if (!failure) {
-                      if ([(NSHTTPURLResponse *)r statusCode] != 200 || !file)
-                          failure = TV(@"Download unavailable");
-                      else
-                          failure = [self install:p
-                                             gzip:[NSData dataWithContentsOfURL:file
-                                                                        options:NSDataReadingMappedIfSafe
-                                                                          error:nil]];
-                  }
-                  dispatch_async(dispatch_get_main_queue(), ^{
-                    done(failure);
-                  });
-                }] resume];
-    [session finishTasksAndInvalidate];
+    transfer.totalBytes = [p[@"download"] unsignedIntegerValue];
+    [transfer fetchURL:[NSURL URLWithString:url] part:p directory:_directory path:[self path:p] completion:done];
 }
 - (BOOL)remove:(NSDictionary *)p {
     return [_all containsObject:p] && [NSFileManager.defaultManager removeItemAtPath:[self path:p] error:nil];

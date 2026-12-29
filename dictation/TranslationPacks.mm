@@ -14,8 +14,7 @@ static NSArray *parts(NSString *source, NSString *target) {
 @implementation TranslationPacks {
     NSString *_revision, *_directory, *_index;
     NSDictionary *_catalog;
-    NSURLSessionDownloadTask *_task;
-    BOOL _cancelled;
+    ModelTransfer *_transfer;
 }
 - (instancetype)initWithManifest:(NSString *)manifest base:(NSURL *)base {
     if ((self = [super init])) {
@@ -110,80 +109,67 @@ static NSArray *parts(NSString *source, NSString *target) {
     [pairs removeObject:direction(source, target)];
     return [self save:pairs] && [self prune:parts(source, target)];
 }
-- (void)cancel {
-    _cancelled = YES;
-    [_task cancel];
-}
 - (void)fetch:(NSString *)key completion:(void (^)(NSString *))done {
     NSString *url = [NSString stringWithFormat:
         @"https://raw.githubusercontent.com/dkaraush/tinytranslate/%@/models/%@.ttpack.gz", _revision, key];
-    NSURLSessionConfiguration *config = NSURLSessionConfiguration.ephemeralSessionConfiguration;
-    config.timeoutIntervalForResource = 180;
-    config.HTTPCookieStorage = nil;
-    config.URLCache = nil;
-    NSURLSession *session = [NSURLSession sessionWithConfiguration:config];
-    _task = [session downloadTaskWithURL:[NSURL URLWithString:url]
-        completionHandler:^(NSURL *file, NSURLResponse *response, NSError *error) {
-            NSHTTPURLResponse *http = [response isKindOfClass:NSHTTPURLResponse.class] ? (id)response : nil;
-            NSString *failure = TV(@"Download unavailable");
-            if (!error && http.statusCode == 200 && file) {
-                NSData *gzip = [NSData dataWithContentsOfURL:file options:NSDataReadingMappedIfSafe error:nil];
-                failure = unpackModelData(gzip, self->_catalog[key], self->_directory, [self path:key]);
-            }
-            dispatch_async(dispatch_get_main_queue(), ^{ done(failure); });
-        }];
-    [_task resume];
-    [session finishTasksAndInvalidate];
+    [_transfer fetchURL:[NSURL URLWithString:url] part:_catalog[key] directory:_directory
+                   path:[self path:key] completion:done];
 }
-- (void)fetchMissing:(NSArray *)keys index:(NSUInteger)i
-            progress:(void (^)(NSUInteger, NSUInteger))progress
-          completion:(void (^)(NSString *))done {
-    if (_cancelled || i == keys.count) {
+- (void)fetchMissing:(NSArray *)keys index:(NSUInteger)i completion:(void (^)(NSString *))done {
+    if (_transfer.cancelled || i == keys.count) {
         done(nil);
         return;
     }
-    if (progress) progress(i + 1, keys.count);
     [self fetch:keys[i] completion:^(NSString *failure) {
-        self->_task = nil;
         if (failure) done(failure);
-        else [self fetchMissing:keys index:i+1 progress:progress completion:done];
+        else [self fetchMissing:keys index:i+1 completion:done];
     }];
 }
-- (void)installFrom:(NSString *)source to:(NSString *)target
-           progress:(void (^)(NSUInteger, NSUInteger))progress
-         completion:(void (^)(NSString *))done {
-    if (_busy || ![self valid:source target:target]) {
-        done(TV(@"Unknown pack"));
-        return;
-    }
+- (BOOL)prepareDirectory {
     NSFileManager *fm = NSFileManager.defaultManager;
     struct stat info;
     if (![fm createDirectoryAtPath:_directory withIntermediateDirectories:YES
                         attributes:@{NSFilePosixPermissions:@0700} error:nil] ||
-        lstat(_directory.fileSystemRepresentation, &info) || !S_ISDIR(info.st_mode) || info.st_uid != getuid()) {
-        done(TV(@"Could not save file"));
+        lstat(_directory.fileSystemRepresentation, &info) || !S_ISDIR(info.st_mode) || info.st_uid != getuid())
+        return NO;
+    [[NSURL fileURLWithPath:_directory] setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
+    return YES;
+}
+- (void)installFrom:(NSString *)source to:(NSString *)target
+           transfer:(ModelTransfer *)transfer completion:(void (^)(NSString *))done {
+    if (_busy || !transfer || ![self valid:source target:target]) {
+        done(TV(@"Unknown pack"));
         return;
     }
-    [[NSURL fileURLWithPath:_directory] setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
     _busy = YES;
-    _cancelled = NO;
+    _transfer = transfer;
     NSArray *all = parts(source, target);
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        BOOL ready = [self prepareDirectory];
         NSMutableArray *missing = [NSMutableArray array];
+        NSUInteger bytes = 0;
         for (NSString *key in all) @autoreleasepool {
-            if (![self verifiedPart:key]) [missing addObject:key];
+            if (!ready || transfer.cancelled) break;
+            if (![self verifiedPart:key]) {
+                [missing addObject:key];
+                bytes += [self->_catalog[key][@"download"] unsignedIntegerValue];
+            }
         }
         dispatch_async(dispatch_get_main_queue(), ^{
-            [self fetchMissing:missing index:0 progress:progress completion:^(NSString *failure) {
+            transfer.totalBytes = bytes;
+            void (^finish)(NSString *) = ^(NSString *failure) {
                 NSString *pair = direction(source, target);
-                if (self->_cancelled) failure = TV(@"Cancelled");
+                if (transfer.cancelled) failure = TV(@"Cancelled");
                 if (!failure && ![self->_directions containsObject:pair] &&
                     ![self save:[self->_directions arrayByAddingObject:pair]])
                     failure = TV(@"Could not save file");
                 if (failure) [self prune:missing];
+                self->_transfer = nil;
                 self->_busy = NO;
                 done(failure);
-            }];
+            };
+            if (ready) [self fetchMissing:missing index:0 completion:finish];
+            else finish(TV(@"Could not save file"));
         });
     });
 }

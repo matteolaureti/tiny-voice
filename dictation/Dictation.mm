@@ -10,6 +10,7 @@
 #import "Overlay.h"
 #import "Setup.h"
 #import "TranslatePanel.h"
+#import "Downloads.h"
 #import "Translation.h"
 #import "Strings.h"
 #import <AVFoundation/AVFoundation.h>
@@ -55,8 +56,14 @@ static NSTextField *label(NSView *view, NSRect r, NSString *text, CGFloat size, 
 }
 @end
 
-// Button hold, dictation shortcut, button toggle, translation shortcut.
-static BOOL keyboard(NSInteger source) { return source == 2 || source == 4; }
+// Only global shortcuts own an insertion target and the floating overlay.
+enum InputSource : NSInteger { DictateHold = 1, DictateKeys, DictateToggle, TranslateKeys, TranslateHold, TranslateToggle };
+static BOOL keyboard(NSInteger source) { return source == DictateKeys || source == TranslateKeys; }
+static BOOL toggle(NSInteger source) { return source == DictateToggle || source == TranslateToggle; }
+static BOOL translating(NSInteger source) {
+    return source == TranslateKeys || source == TranslateHold || source == TranslateToggle;
+}
+static constexpr CGFloat translationInset = 124;
 enum State { Loading, Ready, Recording, Tail, Processing, Importing, Replaying };
 @interface Controller : NSObject <NSApplicationDelegate, NSWindowDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, NSMenuDelegate>
 - (void)press:(BOOL)down source:(NSInteger)source;
@@ -74,7 +81,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             [(__bridge Controller *)context cancelShortcut];
         return noErr;
     }
-    [(__bridge Controller *)context press:GetEventKind(event) == kEventHotKeyPressed source:idValue.id == 3 ? 4 : 2];
+    [(__bridge Controller *)context press:GetEventKind(event) == kEventHotKeyPressed source:idValue.id == 3 ? TranslateKeys : DictateKeys];
     return noErr;
 }
 
@@ -88,7 +95,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     SPUStandardUpdaterController *_updateController;
     NSMenuItem *_checkUpdates, *_automaticChecks, *_automaticInstalls;
 #endif
-    NSWindow *_window, *_sheet;
+    NSWindow *_window, *_packWindow;
     NSPanel *_notices;
     VoicePersonal *_personal;
     VoiceLibrary *_library;
@@ -115,11 +122,15 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSScrollView *_packScroll;
     NSSearchField *_search;
     NSTextField *_packStatus;
-    NSButton *_audioFile, *_cancelFile, *_closeSheet, *_getPacks;
+    NSButton *_audioFile, *_cancelFile, *_closePacks, *_getPacks;
     BOOL _canManage;
     NSProgress *_importProgress;
-    BOOL _busy;
-    NSDictionary *_downloading;
+    DownloadQueue<NSDictionary *> *_speechDownloads;
+    NSProgressIndicator *_speechSpinner, *_homeSpinner;
+    NSButton *_speechActivity;
+    NSTextField *_speechProgress;
+    NSString *_speechFeedback, *_statusBeforeReload;
+    BOOL _needsSpeechReload;
     NSPopUpButton *_languages;
     NSButton *_copy, *_settings;
     NSMenuItem *_open, *_prefs, *_menuCopy;
@@ -129,7 +140,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     Endpoint _endpoint;
     NSUInteger _updates;
     BOOL _padded;
-    HoldButton *_hold;
+    HoldButton *_hold, *_translateHold;
     NSTextView *_text;
     NSTextField *_status, *_latency;
     NSStatusItem *_icon;
@@ -174,7 +185,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     edit.submenu = actions;
     NSApp.mainMenu = bar;
     _window = [[NSWindow alloc]
-        initWithContentRect:NSMakeRect(0, 0, 556, 424)
+        initWithContentRect:NSMakeRect(0, 0, 556, 424 + translationInset)
                   styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
                             NSWindowStyleMaskFullSizeContentView
                     backing:NSBackingStoreBuffered
@@ -189,10 +200,21 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _home = [[VoiceSurface alloc] initWithFrame:_window.contentView.bounds];
     _window.contentView = _home;
     NSView *v = _home;
-    VoiceArt *mark = [[VoiceArt alloc] initWithFrame:NSMakeRect(26, 350, 34, 34)];
+    VoiceArt *mark = [[VoiceArt alloc] initWithFrame:NSMakeRect(26, 350 + translationInset, 34, 34)];
     [v addSubview:mark];
-    label(v, NSMakeRect(68, 352, 146, 28), @"Tiny Voice", 21, NSFontWeightBold);
-    _languages = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(228, 349, 204, 36) pullsDown:NO];
+    label(v, NSMakeRect(68, 352 + translationInset, 106, 28), @"Tiny Voice", 21, NSFontWeightBold);
+    _homeSpinner = downloadSpinner(v, NSMakeRect(177,359 + translationInset,14,14));
+    [_homeSpinner stopAnimation:nil];
+    _speechActivity = [NSButton buttonWithTitle:@"" target:self action:@selector(showPacks:)];
+    _speechActivity.frame = NSMakeRect(174,350 + translationInset,51,32);
+    _speechActivity.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
+    _speechActivity.alignment = NSTextAlignmentRight;
+    _speechActivity.bordered = NO;
+    _speechActivity.contentTintColor = voiceBlue();
+    _speechActivity.hidden = YES;
+    [v addSubview:_speechActivity];
+    _languages = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(235, 349 + translationInset, 197, 36) pullsDown:NO];
+    _languages.controlSize = NSControlSizeLarge;
     [_languages setAccessibilityLabel:TV(@"Dictation language")];
     _languages.target = self;
     _languages.action = @selector(languageChanged:);
@@ -200,12 +222,12 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _audioFile = [self iconButton:@"doc.badge.plus"
                              name:TV(@"Transcribe Audio File…")
                            action:@selector(choose:)
-                               at:NSMakePoint(444, 349)
+                               at:NSMakePoint(444, 349 + translationInset)
                                in:v];
     _settings = [self iconButton:@"gearshape"
                             name:TV(@"Settings")
                           action:@selector(settings:)
-                              at:NSMakePoint(490, 349)
+                              at:NSMakePoint(490, 349 + translationInset)
                               in:v];
     VoiceSurface *card = [[VoiceSurface alloc] initWithFrame:NSMakeRect(24, 98, 508, 230)];
     card.card = YES;
@@ -275,12 +297,24 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       [weak cancelShortcut];
     };
     _hold.press = ^(BOOL down) {
-      [weak press:down source:1];
+      [weak press:down source:DictateHold];
     };
     _hold.target = self;
     _hold.action = @selector(toggleRecording:);
     _hold.accessibilityHelp = TV(@"With the keyboard, activate once to start and again to stop.");
     [v addSubview:_hold];
+    _translateHold = [[HoldButton alloc] initWithFrame:NSMakeRect(283,24,252,54)];
+    _translateHold.font = [NSFont systemFontOfSize:14 weight:NSFontWeightSemibold];
+    _translateHold.image = voiceSymbol(@"translate",15) ?: voiceSymbol(@"globe",15);
+    _translateHold.imagePosition = NSImageLeading;
+    _translateHold.bezelStyle = NSBezelStylePush;
+    _translateHold.controlSize = NSControlSizeLarge;
+    _translateHold.title = TV(@"Hold to translate");
+    _translateHold.accessibilityHelp = _hold.accessibilityHelp;
+    _translateHold.target = self;
+    _translateHold.action = @selector(toggleRecording:);
+    _translateHold.press = ^(BOOL down) { [weak press:down source:TranslateHold]; };
+    [v addSubview:_translateHold];
     _cancelFile = [NSButton buttonWithTitle:TV(@"Cancel") target:self action:@selector(cancelImport:)];
     _cancelFile.frame = _hold.frame;
     _cancelFile.controlSize = NSControlSizeLarge;
@@ -289,7 +323,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [v addSubview:_cancelFile];
     _getPacks = [NSButton buttonWithTitle:TV(@"Download a language…")
                                    target:self
-                                   action:@selector(packSheet:)];
+                                   action:@selector(showPacks:)];
     _getPacks.controlSize = NSControlSizeLarge;
     _getPacks.frame = _hold.frame;
     _getPacks.bezelColor = _hold.bezelColor;
@@ -318,17 +352,16 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
                                    accessibilityDescription:@"Tiny Voice"];
     _icon.button.toolTip = @"Tiny Voice";
     _icon.menu = [self statusMenu];
-    _hold.accessibilityLabel = TV(@"Hold to dictate");
     _hold.toolTip = TV(@"Hold to dictate");
 #if TV_REPLAY_TEST
     _testOutput = [NSUserDefaults.standardUserDefaults stringForKey:@"TestOutput"];
 #endif
     if (!_testOutput) {
         _binding.onHold = ^(BOOL down) {
-          [weak press:down source:2];
+          [weak press:down source:DictateKeys];
         };
         _translationBinding.onHold = ^(BOOL down) {
-          [weak press:down source:4];
+          [weak press:down source:TranslateKeys];
         };
         EventTypeSpec keys[] = {{kEventClassKeyboard, kEventHotKeyPressed},
                                 {kEventClassKeyboard, kEventHotKeyReleased}};
@@ -340,9 +373,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
                 _translationBinding.bind(choice, 3);
         }
     }
+    [self setupTranslation];
     _hero.keycaps = _binding.value().keys();
-    _hold.title = [self buttonTitle];
-    _hold.accessibilityLabel = _hold.title;
     [self controls:NO];
     if (!_testOutput) {
         if (![NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"]) {
@@ -358,6 +390,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSString *folder = _testOutput ? [NSUserDefaults.standardUserDefaults stringForKey:@"TestPacks"] : nil;
     _packs = [[Packs alloc] initWithManifest:[resources stringByAppendingPathComponent:@"packs.json"]
                                    directory:folder];
+    [self setupSpeechDownloads];
     dispatch_async(_work, ^{
       NSString *seedError = self->_testOutput ? nil : [self->_packs seedFromDirectory:resources];
       BeamEngine *e = [[BeamEngine alloc] initWithDirectory:resources packs:self->_packs];
@@ -438,9 +471,13 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _menuCopy.enabled = _state != Importing && _copy.enabled && _text.string.length > 0;
     _copyOriginal.hidden = !_original.length || _state != Ready;
     _menuCopy.title = _copyOriginal.hidden ? TV(@"Copy transcript") : TV(@"Copy translation");
-    _translateMenu.enabled = _translations && !_sheet && (_state == Ready || _canManage) &&
+    _translateMenu.state = _translationBinding.active() ? NSControlStateValueOn : NSControlStateValueOff;
+    _translateMenu.title = _translationBinding.active() ?
+        [NSString stringWithFormat:@"%@ → %@   %@", TV(@"Dictate & Translate"),
+         languageTitle([self translationTarget]), _translationBinding.value().title()] : TV(@"Dictate & Translate");
+    _translateMenu.enabled = _translations && (_state == Ready || _canManage) &&
         (!_setup || [NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"]);
-    _prefs.enabled = !_sheet && (_setup || _settings.enabled);
+    _prefs.enabled = _setup || _settings.enabled;
 #if TV_SPARKLE
     _checkUpdates.enabled = _updateController.updater.canCheckForUpdates;
     _automaticChecks.state = _updateController.updater.automaticallyChecksForUpdates
@@ -525,7 +562,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         [self controls:NO];
         _canManage = YES;
         _status.stringValue = TV(@"Download a language pack");
+        _statusBeforeReload = nil;
         [self updateHome];
+        [self reloadSpeechWhenIdle];
         return;
     }
     NSMutableArray *codes = [NSMutableArray arrayWithObject:@"auto"];
@@ -562,10 +601,14 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             self->_status.stringValue = self->_engine.failure ?: TV(@"Model unavailable");
             self->_canManage = self->_languages.enabled = YES;
             self->_settings.enabled = self->_prefs.enabled = !self->_setup;
+            self->_statusBeforeReload = nil;
             [self updateHome];
+            [self reloadSpeechWhenIdle];
             return;
         }
-        [self ready:@""];
+        NSString *previous = self->_statusBeforeReload;
+        self->_statusBeforeReload = nil;
+        [self ready:previous ?: @""];
 #if TV_REPLAY_TEST
         if (self->_testOutput && [NSUserDefaults.standardUserDefaults boolForKey:@"TestMenu"])
             [self checkStatusMenuThen:^{ [self runReplayTests]; }];
@@ -593,7 +636,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     if (_state == Recording && _gesture.locked())
         [self releasePress];
     else
-        [self press:_state != Recording source:3];
+        [self press:_state != Recording source:sender == _translateHold ? TranslateToggle : DictateToggle];
 }
 - (void)updateHome {
     BOOL blank = _state == Importing || !_text.string.length;
@@ -605,6 +648,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _getPacks.hidden = _languages.numberOfItems > 0 || !_canManage;
     _cancelFile.hidden = _state != Importing;
     _hold.hidden = !_getPacks.hidden || !_cancelFile.hidden;
+    [_translatePanel setControlsEnabled:(_canManage || _state == Ready)];
+    [self updateTranslationButtons];
     _status.toolTip = _status.stringValue;
     BOOL keys = _binding.active() && _state == Ready;
     if (_hero.keys != keys) {
@@ -620,11 +665,11 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         _subhint.stringValue = @"";
     } else if (_state == Processing) {
         _hint.stringValue = TV(@"Translating…");
-        _subhint.stringValue = TV(@"Esc to cancel");
+        _subhint.stringValue = keyboard(_source) ? TV(@"Esc to cancel") : @"";
     } else if (_state == Recording || _state == Replaying || _state == Tail) {
         _hint.stringValue = _state == Recording ? TV(@"Listening…") : TV(@"Transcribing…");
         _subhint.stringValue = _state == Recording
-                                   ? ((_source == 3 || _gesture.locked()) ? TV(@"Press again to stop.") : TV(@"Release to finish."))
+                                   ? ((toggle(_source) || _gesture.locked()) ? TV(@"Press again to stop.") : TV(@"Release to finish."))
                                    : @"";
     } else if (!_languages.numberOfItems) {
         _hint.stringValue = TV(@"Choose a language");
@@ -642,15 +687,44 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
                                                      : _hint.stringValue;
     }
     [_setup updateLanguages:_languages canManage:_canManage status:_status.stringValue];
+    if (_speechActivity.enabled != _canManage) {
+        _speechActivity.enabled = _canManage;
+        for (NSView *child in [_packScroll.documentView subviews]) {
+            if ([child isKindOfClass:NSButton.class] && [(NSButton *)child action] == @selector(removeSpeechPack:))
+                [(NSButton *)child setEnabled:_canManage];
+        }
+    }
+}
+- (void)updateTranslationButtons {
+    // A background install must not move a button under a held mouse.
+    BOOL available = _state == Recording && !_destination ? !_translateHold.hidden :
+        (_translatePanel.canTranslate || _destination);
+    _translateHold.hidden = _hold.hidden || !available;
+    CGFloat width = available ? 252 : 514;
+    if (_hold.frame.size.width != width) {
+        [_hold setFrameSize:NSMakeSize(width,54)];
+        _hold.font = [NSFont systemFontOfSize:available ? 14 : 15 weight:NSFontWeightSemibold];
+    }
+    BOOL recording = _state == Recording;
+    BOOL translate = _destination != nil;
+    _hold.enabled = _state == Ready || (recording && !translate);
+    _translateHold.enabled = available && (_state == Ready || (recording && translate));
+    NSString *activeTitle = nil;
+    if (recording) activeTitle = toggle(_source) || _gesture.locked() ? TV(@"Stop dictation") : TV(@"Release");
+    else if (_state == Tail) activeTitle = TV(@"Transcribing…");
+    else if (_state == Processing) activeTitle = TV(@"Translating…");
+    _hold.title = activeTitle && !translate ? activeTitle : TV(@"Hold to dictate");
+    _translateHold.title = activeTitle && translate ? activeTitle : TV(@"Hold to translate");
+    _hold.accessibilityLabel = _hold.title;
+    _translateHold.accessibilityLabel = [NSString stringWithFormat:@"%@ · %@", _translateHold.title,
+                                        languageTitle(_destination ?: [self translationTarget])];
+    _translateHold.toolTip = _translateHold.accessibilityLabel;
 }
 - (void)controls:(BOOL)on {
-    _hold.enabled = _languages.enabled = _canManage = on;
+    _languages.enabled = _canManage = on;
     _open.enabled = _audioFile.enabled = on && !_setup;
-    _settings.enabled = _prefs.enabled = !_setup && !_sheet && (on || !_languages.numberOfItems);
+    _settings.enabled = _prefs.enabled = !_setup && (on || !_languages.numberOfItems);
     [self updateHome];
-}
-- (NSString *)buttonTitle {
-    return TV(@"Hold to dictate");
 }
 - (void)wake:(NSNotification *)note {
     [_personal purge];
@@ -682,43 +756,47 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     NSString *code = [NSUserDefaults.standardUserDefaults stringForKey:@"TranslateTarget"];
     return code && [_translations.languages containsObject:code] ? code : @"en";
 }
+- (void)setupTranslation {
+    if (!_translations) return;
+    _translatePanel = [[TranslatePanel alloc] initWithPacks:_translations defaults:NSUserDefaults.standardUserDefaults];
+    __weak Controller *weak = self;
+    _translatePanel.apply = ^BOOL(VoiceShortcut candidate, BOOL enabled) {
+        Controller *owner = weak;
+        if (!owner || !owner->_handler || candidate.conflicts(owner->_binding.value())) return NO;
+        if (enabled) {
+            if (!owner->_translationBinding.bind(candidate,3)) return NO;
+        } else {
+            owner->_translationBinding.close();
+            [owner dropTranslationCache];
+        }
+        candidate.save(NSUserDefaults.standardUserDefaults, true);
+        [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"TranslateEnabled"];
+        return YES;
+    };
+    _translatePanel.invalidateCache = ^{ [weak dropTranslationCache]; };
+    _translatePanel.availabilityChanged = ^{ [weak updateTranslationButtons]; };
+    _translatePanel.openSettings = ^{ [weak translateSettings:nil]; };
+    _translatePanel.manageSpeech = ^{
+        Controller *owner = weak;
+        if (!owner || !owner->_canManage) return;
+        [owner showPacks:nil];
+    };
+    VoiceSurface *quick = _translatePanel.quickControls;
+    [quick setFrameOrigin:NSMakePoint(24,344)];
+    [_home addSubview:quick positioned:NSWindowBelow relativeTo:_languages];
+}
 - (void)translateSettings:(id)sender {
-    if (_sheet || !_translations || (_state != Ready && !_canManage)) return;
+    if (!_translations || (_state != Ready && !_canManage)) return;
     if (_setup) {
         if (![NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"]) return;
         [self finishSetup];
-    }
-    if (!_translatePanel) {
-        _translatePanel = [[TranslatePanel alloc] initWithPacks:_translations defaults:NSUserDefaults.standardUserDefaults];
-        __weak Controller *weak = self;
-        _translatePanel.apply = ^BOOL(VoiceShortcut candidate, BOOL enabled) {
-            Controller *owner = weak;
-            if (!owner || !owner->_handler || candidate.conflicts(owner->_binding.value())) return NO;
-            if (enabled) {
-                if (!owner->_translationBinding.bind(candidate,3)) return NO;
-            } else {
-                owner->_translationBinding.close();
-                [owner dropTranslationCache];
-            }
-            candidate.save(NSUserDefaults.standardUserDefaults, true);
-            [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"TranslateEnabled"];
-            return YES;
-        };
-        _translatePanel.invalidateCache = ^{ [weak dropTranslationCache]; };
-        _translatePanel.manageSpeech = ^{
-            Controller *owner = weak;
-            if (!owner || !owner->_canManage) return;
-            [owner->_translatePanel close];
-            [owner show:nil];
-            [owner packSheet:nil];
-        };
     }
     [_translatePanel refreshWithLanguages:_engine.languages enabled:_translationBinding.active()];
     [NSApp activate];
     [_translatePanel showWindow:nil];
 }
 - (void)settings:(id)sender {
-    if (_sheet || (!_setup && !_settings.enabled))
+    if (!_setup && !_settings.enabled)
         return;
     if (!_setup)
         [self configure:NO];
@@ -726,7 +804,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
 }
 - (void)configure:(BOOL)guide {
     __weak Controller *weak = self;
-    _setup = [[VoiceSetup alloc] initWithFrame:_home.bounds guide:guide];
+    [_translatePanel cancelRecording];
+    _setup = [[VoiceSetup alloc] initWithFrame:NSMakeRect(0,0,556,424) guide:guide];
     _setup.shortcut = _binding.value();
     _setup.shortcutActive = _binding.active();
     _setup.applyShortcut = ^BOOL(VoiceShortcut candidate) {
@@ -749,7 +828,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
       [weak openLibrary:history];
     };
     _setup.manage = ^{
-      [weak packSheet:nil];
+      [weak showPacks:nil];
     };
     _setup.language = ^(NSInteger idx) {
       Controller *owner = weak;
@@ -763,6 +842,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     };
     _open.enabled = _audioFile.enabled = _prefs.enabled = NO;
     _window.contentView = _setup;
+    [_window setContentSize:NSMakeSize(556,424)];
     [self updateHome];
     [_setup focus];
 }
@@ -771,6 +851,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [_setup cancelRecording];
     _setup = nil;
     _window.contentView = _home;
+    [_window setContentSize:NSMakeSize(556,424 + translationInset)];
     _settings.enabled = _prefs.enabled = _canManage || _state == Ready;
     _open.enabled = _audioFile.enabled = _state == Ready;
     [self updateHome];
@@ -784,20 +865,25 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     if (_state == Ready && !_setup)
         [self updateHome];
 }
-- (void)packSheet:(id)sender {
-    if (_sheet || !_canManage)
+- (void)showPacks:(id)sender {
+    if (!_canManage) return;
+    [_setup cancelRecording];
+    [_translatePanel cancelRecording];
+    if (_packWindow) {
+        [_packWindow makeKeyAndOrderFront:nil];
         return;
-    _state = Loading;
-    [self controls:NO];
-    _sheet = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 550, 480)
-                                         styleMask:NSWindowStyleMaskTitled
+    }
+    _packWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 550, 480)
+                                         styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
                                            backing:NSBackingStoreBuffered
                                              defer:NO];
-    _prefs.enabled = NO;
-    _sheet.releasedWhenClosed = NO;
-    _sheet.title = TV(@"Language packs");
-    _sheet.contentView = [[VoiceSurface alloc] initWithFrame:_sheet.contentView.bounds];
-    NSView *v = _sheet.contentView;
+    _packWindow.delegate = self;
+    _packWindow.restorable = NO;
+    [_packWindow center];
+    _packWindow.releasedWhenClosed = NO;
+    _packWindow.title = TV(@"Language packs");
+    _packWindow.contentView = [[VoiceSurface alloc] initWithFrame:_packWindow.contentView.bounds];
+    NSView *v = _packWindow.contentView;
     label(v, NSMakeRect(20, 432, 510, 26), TV(@"Language packs on this Mac"), 20, NSFontWeightSemibold);
     label(v, NSMakeRect(20, 405, 510, 21), TV(@"Download only the languages you use from GitHub."), 13,
           NSFontWeightRegular);
@@ -816,17 +902,20 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _packScroll.layer.masksToBounds = YES;
     [v addSubview:_packScroll];
     _packStatus = label(v, NSMakeRect(20, 21, 390, 24), @"", 13, NSFontWeightRegular);
-    _closeSheet = [NSButton buttonWithTitle:TV(@"Done") target:self action:@selector(closePacks:)];
-    _closeSheet.frame = NSMakeRect(424, 15, 108, 36);
-    _closeSheet.keyEquivalent = @"\r";
-    _closeSheet.controlSize = NSControlSizeLarge;
-    _closeSheet.bezelColor = _hold.bezelColor;
-    [v addSubview:_closeSheet];
+    _speechSpinner = downloadSpinner(v, NSMakeRect(21,26,16,16));
+    _closePacks = [NSButton buttonWithTitle:TV(@"Done") target:self action:@selector(closePacks:)];
+    _closePacks.frame = NSMakeRect(424, 15, 108, 36);
+    _closePacks.keyEquivalent = @"\r";
+    _closePacks.controlSize = NSControlSizeLarge;
+    _closePacks.bezelColor = _hold.bezelColor;
+    [v addSubview:_closePacks];
     [self packRows:nil];
-    [_window beginSheet:_sheet completionHandler:nil];
-    [_sheet makeFirstResponder:_search];
+    [_packWindow makeKeyAndOrderFront:nil];
+    [_packWindow makeFirstResponder:_search];
 }
 - (void)packRows:(id)sender {
+    if (!_packWindow) return;
+    _speechProgress = nil;
     CGFloat width = _packScroll.contentSize.width;
     PackList *list = [[PackList alloc] initWithFrame:NSMakeRect(0, 0, width, 282)];
     CGFloat y = 0;
@@ -834,7 +923,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     double used = 0;
     NSMutableSet *localPacks = [NSMutableSet set];
     for (NSDictionary *pack in _packs.all)
-        if ([_packs installed:pack])
+        if (![_speechDownloads contains:pack] && [_packs installed:pack])
             [localPacks addObject:pack];
     NSArray *ordered =
         [_packs.all sortedArrayWithOptions:NSSortStable
@@ -874,27 +963,29 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
                 .textColor = voiceInk(YES);
             y += 32;
         }
-        BOOL downloading = _downloading == p;
-        NSImageView *icon = [NSImageView imageViewWithImage:voiceSymbol(local ? @"checkmark.circle.fill"
-                                                                        : downloading ? @"clock"
-                                                                                      : @"arrow.down.circle",
-                                                                        18)];
-        icon.frame = NSMakeRect(12, y + 15, 24, 24);
-        icon.contentTintColor = local ? NSColor.systemGreenColor : voiceInk(YES);
-        [icon setAccessibilityElement:NO];
-        [list addSubview:icon];
+        BOOL downloading = [_speechDownloads.active isEqual:p];
+        BOOL pending = [_speechDownloads contains:p];
+        if (downloading) {
+            downloadSpinner(list, NSMakeRect(16,y+19,16,16));
+        } else {
+            NSImageView *icon = [NSImageView imageViewWithImage:voiceSymbol(local ? @"checkmark.circle.fill"
+                                                 : pending ? @"clock" : @"arrow.down.circle", 18)];
+            icon.frame = NSMakeRect(12, y + 15, 24, 24);
+            icon.contentTintColor = local ? NSColor.systemGreenColor : voiceInk(YES);
+            [icon setAccessibilityElement:NO];
+            [list addSubview:icon];
+        }
         NSTextField *title =
             label(list, NSMakeRect(44, y + 7, width - 188, 21), name, 14, NSFontWeightMedium);
         title.toolTip = name;
-        NSString *state = local ? TV(@"Installed") : downloading ? TV(@"Downloading…") : TV(@"Available");
+        NSString *state = local ? TV(@"Installed") : downloading ? TV(@"Downloading…") : pending ? TV(@"Queued") : TV(@"Available");
         NSString *subtitle = [NSString
             localizedStringWithFormat:@"%@  ·  %.1f MiB  ·  %@", state,
                                       [p[local ? @"bytes" : @"download"] doubleValue] / 1048576., p[@"name"]];
-        label(list, NSMakeRect(44, y + 29, width - 188, 18), subtitle, 12, NSFontWeightRegular).textColor =
-            voiceInk(YES);
-        NSButton *btn = [NSButton buttonWithTitle:local         ? TV(@"Remove")
-                                                  : downloading ? TV(@"Please wait…")
-                                                                : TV(@"Download")
+        NSTextField *detail = label(list, NSMakeRect(44, y + 29, width - 188, 18), subtitle, 12, NSFontWeightRegular);
+        detail.textColor = voiceInk(YES);
+        if (downloading) _speechProgress = detail;
+        NSButton *btn = [NSButton buttonWithTitle:local ? TV(@"Remove") : pending ? TV(@"Cancel") : TV(@"Download")
                                            target:self
                                            action:@selector(togglePack:)];
         btn.controlSize = NSControlSizeLarge;
@@ -902,7 +993,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         btn.frame = NSMakeRect(width - 140, y + 10, 130, 34);
         btn.toolTip = name;
         btn.accessibilityLabel = [NSString stringWithFormat:@"%@ · %@ · %@", btn.title, name, state];
-        btn.enabled = !_busy;
+        btn.enabled = local ? _canManage : !(downloading && _speechDownloads.transfer.cancelled);
+        if (local) btn.action = @selector(removeSpeechPack:);
+        else if (pending) btn.action = @selector(cancelSpeechPack:);
         [list addSubview:btn];
         y += 56;
     }
@@ -913,80 +1006,125 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _packScroll.documentView = list;
     [_packScroll.contentView scrollToPoint:NSMakePoint(0, offset)];
     [_packScroll reflectScrolledClipView:_packScroll.contentView];
-    if (!_busy)
-        _packStatus.stringValue =
+    if (_speechDownloads.active) {
+        [_speechSpinner startAnimation:nil];
+        _packStatus.frame = NSMakeRect(45,21,366,24);
+        [self updateSpeechProgress];
+    } else {
+        [_speechSpinner stopAnimation:nil];
+        _packStatus.frame = NSMakeRect(20,21,390,24);
+        _packStatus.stringValue = _speechFeedback ?:
             [NSString localizedStringWithFormat:TV(@"%lu of %lu packs  ·  %.1f MiB on this Mac"), installed,
                                                 _packs.all.count, used / 1048576.];
+        _packStatus.toolTip = _packStatus.stringValue;
+    }
 }
-- (void)togglePack:(NSButton *)sender {
-    if (_busy)
-        return;
-    NSDictionary *p = _packs.all[sender.tag];
-    if ([_packs installed:p]) {
-        NSAlert *confirm = [NSAlert new];
-        confirm.messageText = TV(@"Remove this pack from your Mac?");
-        confirm.informativeText =
-            [NSString stringWithFormat:TV(@"%@. You can download these languages again."), sender.toolTip];
-        [confirm addButtonWithTitle:TV(@"Cancel")];
-        [confirm addButtonWithTitle:TV(@"Remove pack")].hasDestructiveAction = YES;
-        [confirm beginSheetModalForWindow:_sheet
-                        completionHandler:^(NSModalResponse result) {
-                          if (result != NSAlertSecondButtonReturn)
-                              return;
-                          if ([self->_packs remove:p])
-                              [self packRows:nil];
-                          else
-                              self->_packStatus.stringValue = TV(@"Could not remove the pack. Try again.");
-                        }];
+- (void)setupSpeechDownloads {
+    __weak Controller *weak = self;
+    Packs *packs = _packs;
+    _speechDownloads = [[DownloadQueue alloc] initWithStart:^(NSDictionary *pack, ModelTransfer *transfer, DownloadCompletion finish) {
+        [packs download:pack transfer:transfer completion:finish];
+    }];
+    _speechDownloads.changed = ^{
+        [weak packRows:nil];
+        [weak updateSpeechProgress];
+    };
+    _speechDownloads.progress = ^{ [weak updateSpeechProgress]; };
+    _speechDownloads.finished = ^(NSDictionary *pack, NSString *error) {
+        Controller *owner = weak;
+        if (!owner) return;
+        owner->_speechFeedback = error ? [NSString stringWithFormat:@"%@ · %@", pack[@"name"], error] : nil;
+        if (!error) {
+            owner->_needsSpeechReload = YES;
+            [owner reloadSpeechWhenIdle];
+        }
+    };
+}
+- (void)updateSpeechProgress {
+    if (!_speechDownloads.active) {
+        _speechActivity.hidden = YES;
+        [_homeSpinner stopAnimation:nil];
         return;
     }
-    _downloading = p;
-    _busy = YES;
-    [self packRows:nil];
-    _closeSheet.enabled = NO;
-    _search.enabled = NO;
-    _packStatus.stringValue = [NSString stringWithFormat:TV(@"Downloading %@…"), p[@"name"]];
-    [_packs download:p
-          completion:^(NSString *error) {
-            self->_downloading = nil;
-            self->_busy = NO;
-            self->_closeSheet.enabled = YES;
-            self->_search.enabled = YES;
-            [self packRows:error ? nil : self];
-            if (error)
-                self->_packStatus.stringValue = error;
-          }];
+    if (_speechActivity.hidden) {
+        _speechActivity.hidden = NO;
+        [_homeSpinner startAnimation:nil];
+    }
+    NSString *progress = _speechDownloads.progressText;
+    NSString *detail = [NSString stringWithFormat:@"%@ · %@", _speechDownloads.active[@"name"], progress];
+    _speechActivity.title = _speechDownloads.percent ?: @"…";
+    _speechActivity.accessibilityLabel = _speechActivity.toolTip =
+        [NSString stringWithFormat:@"%@ · %@", TV(@"Language packs"), detail];
+    if (!_packWindow) return;
+    _speechProgress.stringValue = progress;
+    _packStatus.stringValue = detail;
+    _packStatus.toolTip = _packStatus.stringValue;
 }
-- (void)closePacks:(id)sender {
-    if (_busy)
-        return;
-    [_window endSheet:_sheet];
-    _sheet = nil;
-    _packScroll = nil;
-    _closeSheet = nil;
-    _packStatus = nil;
-    _search = nil;
-    [_setup focus];
+- (void)reloadSpeechWhenIdle {
+    // Publishing a new language must never interrupt a take, file import,
+    // microphone prompt or language change. ready: retries at the next idle point.
+    if (!_needsSpeechReload || !_canManage) return;
+    _needsSpeechReload = NO;
+    _statusBeforeReload = _state == Ready ? _status.stringValue : nil;
+    _state = Loading;
+    [self controls:NO];
     dispatch_async(_work, ^{
-      [self->_engine reload];
-      dispatch_async(dispatch_get_main_queue(), ^{
-        [self refreshLanguages];
-      });
+        [self->_engine reload];
+        dispatch_async(dispatch_get_main_queue(), ^{ [self refreshLanguages]; });
     });
 }
+- (void)removeSpeechPack:(NSButton *)sender {
+    if (!_canManage) return;
+    NSDictionary *pack = _packs.all[sender.tag];
+    NSAlert *confirm = [NSAlert new];
+    confirm.messageText = TV(@"Remove this pack from your Mac?");
+    confirm.informativeText =
+        [NSString stringWithFormat:TV(@"%@. You can download these languages again."), sender.toolTip];
+    [confirm addButtonWithTitle:TV(@"Cancel")];
+    [confirm addButtonWithTitle:TV(@"Remove pack")].hasDestructiveAction = YES;
+    [confirm beginSheetModalForWindow:_packWindow completionHandler:^(NSModalResponse result) {
+        if (result != NSAlertSecondButtonReturn || !self->_canManage) return;
+        if ([self->_packs remove:pack]) {
+            self->_speechFeedback = nil;
+            self->_needsSpeechReload = YES;
+            [self reloadSpeechWhenIdle];
+            [self packRows:nil];
+        } else self->_packStatus.stringValue = TV(@"Could not remove the pack. Try again.");
+    }];
+}
+- (void)togglePack:(NSButton *)sender {
+    NSDictionary *pack = _packs.all[sender.tag];
+    if ([_packs installed:pack]) return;
+    _speechFeedback = nil;
+    [_speechDownloads enqueue:pack];
+}
+- (void)cancelSpeechPack:(NSButton *)sender { [_speechDownloads cancel:_packs.all[sender.tag]]; }
+- (void)closePacks:(id)sender { [_packWindow performClose:nil]; }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app {
     return NO;
 }
 - (void)windowDidResignKey:(NSNotification *)note {
-    if (note.object == _window)
+    if (note.object == _window) {
         [_setup cancelRecording];
+        [_translatePanel cancelRecording];
+    }
 }
 - (void)windowWillClose:(NSNotification *)note {
-    if (note.object != _window)
+    if (note.object == _packWindow) {
+        _packWindow = nil;
+        _packScroll = nil;
+        _closePacks = nil;
+        _packStatus = _speechProgress = nil;
+        _speechSpinner = nil;
+        _search = nil;
+        [_setup focus];
         return;
+    }
+    if (note.object != _window) return;
     if (_state == Importing)
         [self cancelImport:nil];
     [_setup cancelRecording];
+    [_translatePanel cancelRecording];
     // Closing settings must not leave the global shortcut disabled.
     if (_setup && [NSUserDefaults.standardUserDefaults boolForKey:@"SetupComplete"])
         [self finishSetup];
@@ -1012,12 +1150,11 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     _state = Ready;
     _source = 0;
     [self controls:YES];
-    _hold.title = [self buttonTitle];
-    _hold.accessibilityLabel = _hold.title;
     _status.stringValue =
         !status.length && !_binding.active() && !_testOutput ? TV(@"Shortcut unavailable") : status;
     _icon.button.title = @"";
     [self updateHome];
+    [self reloadSpeechWhenIdle];
 }
 - (void)showVersion:(id)sender {
     if (!_original.length || _state != Ready) return;
@@ -1055,8 +1192,9 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         if (!owner || token != owner->_take || (owner->_state != Recording && owner->_state != Replaying))
             return;
         ++owner->_updates;
+        BOOL visibilityChanged = (owner->_text.string.length == 0) != (draft.length == 0);
         owner->_text.string = draft;
-        [owner updateHome];
+        if (visibilityChanged) [owner updateHome];
         [owner->_text scrollRangeToVisible:NSMakeRange(draft.length, 0)];
         if (keyboard(owner->_source) || owner->_testOutput)
             [owner->_overlay caption:draft];
@@ -1077,8 +1215,6 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         }
         case DictationGesture::Lock:
             [_overlay lock];
-            _hold.title = TV(@"Stop dictation");
-            _hold.accessibilityLabel = _hold.title;
             [self updateHome];
             break;
         case DictationGesture::Finish:
@@ -1089,7 +1225,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         }
         return;
     }
-    if (down && source == 1 && (_source == 3 || _gesture.locked()) && _state == Recording) {
+    if (down && _state == Recording && (source == DictateHold || source == TranslateHold) &&
+        (toggle(_source) || _gesture.locked())) {
         [self releasePress];
         return;
     }
@@ -1101,7 +1238,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     // The current modifier shortcut may be the prefix of a new shortcut.
     // Carbon consumes the current regular hot key before the recorder sees it.
     if (keyboard(source)) {
-        VoiceShortcut active = source == 4 ? _translationBinding.value() : _binding.value();
+        VoiceShortcut active = source == TranslateKeys ? _translationBinding.value() : _binding.value();
         if (_translatePanel.recording) {
             if (active.key != VoiceShortcut::modifiersOnly) [_translatePanel cancelRecording];
             return;
@@ -1110,10 +1247,11 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     }
     if (_setup && !_window.visible)
         [self show:nil];
-    if (_state != Ready || _setup || _sheet)
+    if (_state != Ready || _setup || _packWindow.attachedSheet || _translatePanel.window.attachedSheet)
         return;
-    if (source == 4) {
-        if (!_translationBinding.active()) return;
+    [_translatePanel cancelRecording];
+    if (translating(source)) {
+        if (source == TranslateKeys && !_translationBinding.active()) return;
         if (![self preferredSourceForTarget:[self translationTarget]]) {
             [self translateSettings:nil];
             return;
@@ -1147,20 +1285,18 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
             _escape = nullptr;
     }
     _source = source;
-    if (source == 4) [self beginTranslation:[self translationTarget]];
+    if (translating(source)) [self beginTranslation:[self translationTarget]];
     _keepTake = _personal.days > 0;
     _state = Recording;
     ++_take;
     NSUInteger token = _take;
-    [self setupPreview];
     _settings.enabled = _prefs.enabled = _open.enabled = _audioFile.enabled = _languages.enabled = _canManage = NO;
+    [self setupPreview];
     if (keyboard(source)) {
         [_overlay show];
         if (_destination) [_overlay target:_destination];
     }
     _status.stringValue = TV(@"Starting…");
-    _hold.title = source == 3 ? TV(@"Stop dictation") : TV(@"Release");
-    _hold.accessibilityLabel = _hold.title;
     _icon.button.title = @" REC";
     NSString *language = _destination ? @"auto" : _languages.selectedItem.representedObject;
     dispatch_async(_work, ^{
@@ -1282,7 +1418,6 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [self resetShortcut];
     [_overlay end:nil];
     _icon.button.title = @"";
-    _hold.enabled = NO;
     [self updateHome];
     // Drain in capture order. Cancellation never invokes finish, paste or copy.
     dispatch_async(_control, ^{
@@ -1308,11 +1443,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     else
         [self resetShortcut];
     _state = Tail;
-    _hold.enabled = NO;
     _status.stringValue = TV(@"Transcribing…");
     [self updateHome];
-    _hold.title = TV(@"Transcribing…");
-    _hold.accessibilityLabel = _hold.title;
     if (keyboard(_source))
         [_overlay processing];
     dispatch_async(_work, ^{
@@ -1341,7 +1473,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     });
 }
 - (NSString *)preferredSourceForTarget:(NSString *)target {
-    NSString *last = [_translations sourceForSpeech:_engine.selected];
+    NSString *last = [_engine.languages containsObject:_engine.selected] ?
+        [_translations sourceForSpeech:_engine.selected] : nil;
     if ([_translations installedFrom:last to:target]) return last;
     for (NSString *preferred in NSLocale.preferredLanguages) {
         NSString *code = [NSLocale localeWithLocaleIdentifier:preferred].languageCode;
@@ -1423,9 +1556,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         return;
     }
     _state = Processing;
-    _status.stringValue = _hold.title = TV(@"Translating…");
-    _hold.accessibilityLabel = _hold.title;
-    [_overlay caption:_status.stringValue];
+    _status.stringValue = TV(@"Translating…");
+    if (keyboard(_source) || _testOutput) [_overlay caption:_status.stringValue];
     [self updateHome];
     NSArray *rules = _personal.rules;
     BOOL live = [NSUserDefaults.standardUserDefaults boolForKey:@"Live"];
@@ -1433,10 +1565,11 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         dispatch_async(dispatch_get_main_queue(), ^{
             if (self->_translationJob != job || job.cancelled || self->_state != Processing) return;
             self->_translationUpdates++;
+            BOOL visibilityChanged = (self->_text.string.length == 0) != (draft.length == 0);
             self->_text.string = draft;
             [self->_text scrollRangeToVisible:NSMakeRange(draft.length,0)];
-            [self->_overlay caption:draft];
-            [self updateHome];
+            if (keyboard(self->_source) || self->_testOutput) [self->_overlay caption:draft];
+            if (visibilityChanged) [self updateHome];
         });
     };
     if (!live) preview = nil;
@@ -1542,7 +1675,7 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
         deliver();
 }
 - (void)choose:(id)sender {
-    if (!_open.enabled || _setup || _sheet || _state != Ready)
+    if (!_open.enabled || _setup || _state != Ready)
         return;
     [self show:nil];
     NSOpenPanel *panel = NSOpenPanel.openPanel;
@@ -1746,7 +1879,8 @@ static OSStatus shortcut(EventHandlerCallRef handler, EventRef event, void *cont
     [_importProgress cancel];
     [self resetShortcut];
     [_expiry invalidate];
-    [_translations cancel];
+    [_translatePanel cancelDownloads];
+    [_speechDownloads cancelAll];
     [_translationJob cancel];
     _translationBinding.close();
     _binding.close();

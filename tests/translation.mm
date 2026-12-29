@@ -58,7 +58,7 @@ static void guards() {
     NSData *gzip = [NSData dataWithContentsOfFile:[_fixture stringByAppendingPathComponent:key]];
     if (_corrupt) gzip = [gzip subdataWithRange:NSMakeRange(0,gzip.length-1)];
     NSString *failure = unpackModelData(gzip,part,directory,path);
-    if (_interrupted) [self cancel];
+    if (_interrupted) [[self valueForKey:@"transfer"] cancel];
     done(failure);
 }
 @end
@@ -66,13 +66,22 @@ static void guards() {
 static NSString *install(TranslationPacks *packs, NSString *source, NSString *target) {
     __block BOOL done = NO;
     __block NSString *failure;
-    [packs installFrom:source to:target progress:^(NSUInteger step, NSUInteger total) {
-        assert(step >= 1 && step <= total && total <= 5 && packs.busy);
-    } completion:^(NSString *error) { failure = error; done = YES; }];
+    ModelTransfer *transfer = [ModelTransfer new];
+    [packs installFrom:source to:target transfer:transfer completion:^(NSString *error) {
+        assert(NSThread.isMainThread);
+        failure = error;
+        done = YES;
+    }];
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:300];
-    while (!done && deadline.timeIntervalSinceNow > 0)
+    NSUInteger previous = 0;
+    while (!done && deadline.timeIntervalSinceNow > 0) {
+        assert(packs.busy && transfer.receivedBytes >= previous && transfer.receivedBytes <= transfer.totalBytes);
+        previous = transfer.receivedBytes;
         [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.03]];
+    }
     assert(done && !packs.busy);
+    if (!failure && ![packs isKindOfClass:FixturePacks.class])
+        assert(transfer.receivedBytes == transfer.totalBytes);
     return failure;
 }
 static void checkStore(NSURL *base, NSString *fixture) {

@@ -71,9 +71,12 @@ static NSString *preferredDraft(NSArray<NSString *> *codes) {
 }
 - (void)reload {
     [self cancel];
-    _models.reset();
-    _active = nil;
     _routes = [_packs routes];
+    // Keep the warm recognizer when adding an unrelated speech pack.
+    if (_active && ![_routes.allValues containsObject:_active]) {
+        _models.reset();
+        _active = nil;
+    }
     _languages = [_routes.allKeys sortedArrayUsingSelector:@selector(compare:)];
     NSMutableOrderedSet *ordered = [NSMutableOrderedSet orderedSet];
     for (NSDictionary *p in _packs.all)

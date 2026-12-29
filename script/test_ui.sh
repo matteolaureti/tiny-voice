@@ -11,7 +11,7 @@ cat > "$bundle/Info.plist" <<'PLIST'
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 </dict></plist>
 PLIST
-clang++ -fobjc-arc -std=c++17 -mmacosx-version-min=15.0 -framework Foundation -framework AppKit -framework Carbon -framework ApplicationServices -framework AVFoundation -framework QuartzCore -framework ImageIO tests/interface.mm dictation/{TranslatePanel,TranslationPacks,Setup,Design,Insertion,Shortcut,Packs,Personal,Library}.mm -lz -o "$bundle/MacOS/TestInterface"
+clang++ -fobjc-arc -std=c++17 -mmacosx-version-min=15.0 -framework Foundation -framework AppKit -framework Carbon -framework ApplicationServices -framework AVFoundation -framework QuartzCore -framework ImageIO tests/interface.mm dictation/{Downloads,TranslatePanel,TranslationPacks,Setup,Design,Insertion,Shortcut,Packs,Personal,Library}.mm -lz -o "$bundle/MacOS/TestInterface"
 for lang in it en es fr de pt; do
     "$bundle/MacOS/TestInterface" -AppleLanguages "($lang)" -Expected "$lang"
 done

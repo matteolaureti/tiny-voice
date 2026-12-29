@@ -70,7 +70,7 @@ Copy transcript|Copia trascrizione|Copiar transcripción|Copier la transcription
 With the keyboard, activate once to start and again to stop.|Con la tastiera, attiva una volta per iniziare e una seconda per terminare.|Con el teclado, pulsa una vez para empezar y otra para terminar.|Au clavier, appuyez une fois pour démarrer, puis pour arrêter.|Per Tastatur einmal zum Starten und erneut zum Beenden drücken.|No teclado, prima uma vez para iniciar e de novo para terminar.
 Download a language…|Scarica una lingua…|Descargar un idioma…|Télécharger une langue…|Sprache laden…|Transferir um idioma…
 Show Tiny Voice|Mostra Tiny Voice|Mostrar Tiny Voice|Afficher Tiny Voice|Tiny Voice anzeigen|Mostrar Tiny Voice
-Hold to dictate|Tieni premuto per dettare|Mantén pulsado para dictar|Maintenez pour dicter|Zum Diktieren gedrückt halten|Mantenha premido para ditar
+Hold to dictate|Tieni premuto per dettare|Mantén pulsado para dictar|Maintenez pour dicter|Zum Diktieren halten|Segure para ditar
 Download a language pack|Scarica un pacchetto lingua|Descarga un paquete de idiomas|Téléchargez un pack de langues|Sprachpaket laden|Transfira um pacote de idiomas
 Model unavailable|Modello non disponibile|Modelo no disponible|Modèle indisponible|Modell nicht verfügbar|Modelo indisponível
 Listening…|In ascolto…|Escuchando…|Écoute…|Hört zu…|A ouvir…
@@ -94,7 +94,6 @@ Available|Disponibile|Disponible|Disponible|Verfügbar|Disponível
 Downloading…|Download in corso…|Descargando…|Téléchargement…|Wird geladen…|A transferir…
 Remove|Rimuovi|Eliminar|Supprimer|Entfernen|Remover
 Download|Scarica|Descargar|Télécharger|Laden|Transferir
-Please wait…|Attendi…|Espera…|Patientez…|Bitte warten…|Aguarde…
 No matching languages|Nessuna lingua trovata|No se encontraron idiomas|Aucune langue trouvée|Keine Sprache gefunden|Nenhum idioma encontrado
 %lu of %lu packs  ·  %.1f MiB on this Mac|%lu di %lu pacchetti  ·  %.1f MiB sul Mac|%lu de %lu paquetes  ·  %.1f MiB en el Mac|%lu packs sur %lu  ·  %.1f Mio sur le Mac|%lu von %lu Paketen  ·  %.1f MiB auf dem Mac|%lu de %lu pacotes  ·  %.1f MiB no Mac
 Remove this pack from your Mac?|Rimuovere il pacchetto dal Mac?|¿Eliminar el paquete del Mac?|Supprimer ce pack du Mac ?|Paket vom Mac entfernen?|Remover o pacote do Mac?
@@ -102,7 +101,6 @@ Remove this pack from your Mac?|Rimuovere il pacchetto dal Mac?|¿Eliminar el pa
 Cancel|Annulla|Cancelar|Annuler|Abbrechen|Cancelar
 Remove pack|Rimuovi pacchetto|Eliminar paquete|Supprimer le pack|Paket entfernen|Remover pacote
 Could not remove the pack. Try again.|Rimozione non riuscita. Riprova.|No se pudo eliminar. Inténtalo de nuevo.|Échec de la suppression. Réessayez.|Entfernen fehlgeschlagen. Erneut versuchen.|Não foi possível remover. Tente de novo.
-Downloading %@…|Scarico %@…|Descargando %@…|Téléchargement de %@…|%@ wird geladen…|A transferir %@…
 Copied|Copiato|Copiado|Copié|Kopiert|Copiado
 Copy failed. Try again.|Copia non riuscita. Riprova.|Error al copiar. Inténtalo de nuevo.|Échec de la copie. Réessayez.|Kopieren fehlgeschlagen. Erneut versuchen.|Falha ao copiar. Tente de novo.
 Allow microphone access to dictate|Autorizza il microfono per dettare|Permite el acceso al micrófono para dictar|Autorisez le micro pour dicter|Zum Diktieren Mikrofon erlauben|Permita o acesso ao microfone para ditar
@@ -198,3 +196,10 @@ Download %@ → %@ in Tiny Voice|Scarica %@ → %@ in Tiny Voice|Descarga %@ →
 Check the original in Tiny Voice|Controlla l’originale in Tiny Voice|Revisa el original en Tiny Voice|Vérifiez l’original dans Tiny Voice|Prüfe das Original in Tiny Voice|Verifique o original no Tiny Voice
 Translation unavailable for this language|Traduzione non disponibile per questa lingua|Traducción no disponible para este idioma|Traduction indisponible pour cette langue|Übersetzung für diese Sprache nicht verfügbar|Tradução indisponível para este idioma
 Copy translation|Copia traduzione|Copiar traducción|Copier la traduction|Übersetzung kopieren|Copiar tradução
+On|Attiva|Activo|Activé|Ein|Ativo
+Queued|In coda|En cola|En attente|In Warteschlange|Em fila
+Verifying…|Verifica in corso…|Verificando…|Vérification…|Wird überprüft…|A verificar…
+Cancelling…|Annullamento…|Cancelando…|Annulation…|Wird abgebrochen…|A cancelar…
+Hold to translate|Tieni premuto per tradurre|Mantén para traducir|Maintenez pour traduire|Zum Übersetzen halten|Segure para traduzir
+Choose a language to translate from.|Scegli da quale lingua tradurre.|Elige el idioma de origen.|Choisissez la langue source.|Wähle die Ausgangssprache.|Escolha o idioma de origem.
+Downloads continue when you close this window.|I download continuano se chiudi questa finestra.|Las descargas siguen si cierras esta ventana.|Les téléchargements continuent si vous fermez la fenêtre.|Downloads laufen nach dem Schließen weiter.|As transferências continuam se fechar a janela.

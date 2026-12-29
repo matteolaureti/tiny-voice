@@ -1,5 +1,52 @@
 // Included only in the isolated replay app. Exercise the real status menu
 // without registering a shortcut or touching the production preferences.
+- (void)checkSpeechWindow {
+    DownloadQueue *normal = _speechDownloads;
+    __block DownloadCompletion finish;
+    _speechDownloads = [[DownloadQueue alloc] initWithStart:^(id pack, ModelTransfer *transfer, DownloadCompletion done) {
+        transfer.totalBytes = 10 * 1024 * 1024;
+        [transfer setValue:@(5*1024*1024) forKey:@"completed"];
+        finish = done;
+    }];
+    _speechDownloads.changed = normal.changed;
+    _speechDownloads.progress = normal.progress;
+    _speechDownloads.finished = normal.finished;
+    [self showPacks:nil];
+    NSCAssert(_packWindow.visible && !_window.attachedSheet && _state == Ready, @"Pack window must be independent");
+    NSButton *download = nil;
+    for (NSView *child in [_packScroll.documentView subviews]) {
+        if ([child isKindOfClass:NSButton.class] && [(NSButton *)child action] == @selector(togglePack:)) {
+            download = (NSButton *)child;
+            break;
+        }
+    }
+    NSCAssert(download.enabled, @"Missing speech pack download");
+    [download sendAction:download.action to:download.target];
+    [self updateSpeechProgress];
+    NSCAssert([_speechProgress.stringValue containsString:@"50%"] && _closePacks.enabled && _search.enabled,
+              @"Missing speech progress or blocked navigation");
+    _search.stringValue = @"xyzzy";
+    [self packRows:_search];
+    NSCAssert(!_speechProgress && [_packStatus.stringValue containsString:@"50%"], @"Progress lost when searching");
+    [self closePacks:nil];
+    NSCAssert(!_packWindow && _speechDownloads.active && _settings.enabled && _hold.enabled, @"Download blocked home");
+    NSCAssert(!_speechActivity.hidden && [_speechActivity.title isEqual:@"50%"], @"Home speech progress missing");
+    [_speechActivity sendAction:_speechActivity.action to:_speechActivity.target];
+    NSCAssert(_speechProgress && _speechDownloads.active && _languages.enabled, @"Lost progress when reopening");
+    [_speechDownloads cancel:_speechDownloads.active];
+    NSCAssert(_speechDownloads.transfer.cancelled, @"Missing speech cancellation");
+    finish(TV(@"Cancelled"));
+    NSCAssert(!_speechDownloads.active && _speechActivity.hidden && _state == Ready, @"Cancel changed engine state");
+    [self closePacks:nil];
+    _speechDownloads = normal;
+    _speechFeedback = nil;
+    _state = Recording;
+    [self controls:NO];
+    normal.finished(@{@"name":@"fixture"},nil);
+    NSCAssert(_state == Recording && _needsSpeechReload, @"Download must not reload during capture");
+    _needsSpeechReload = NO;
+    [self ready:@""];
+}
 - (void)checkStatusMenuThen:(void (^)(void))resume {
     NSMenu *menu = _icon.menu;
     NSCAssert(NSApp.activationPolicy == NSApplicationActivationPolicyAccessory, @"Unexpected Dock icon");
@@ -15,8 +62,17 @@
     NSCAssert(!_window.visible && !_setup && _open.enabled, @"Settings still blocking dictation");
     [menu performActionForItemAtIndex:[menu indexOfItemWithTitle:TV(@"Show Tiny Voice")]];
     NSCAssert(_window.visible && _window.contentView == _home, @"Cannot reopen Tiny Voice");
+    NSCAssert(_translatePanel.quickControls.window == _window &&
+              NSContainsRect(_home.bounds,_translatePanel.quickControls.frame) &&
+              !NSIntersectsRect(_translatePanel.quickControls.frame,_languages.frame), @"Quick controls missing");
+    [self checkSpeechWindow];
+    NSButton *details = [_translatePanel valueForKey:@"details"];
+    [details sendAction:details.action to:details.target];
+    NSCAssert(_translatePanel.window.visible && !_setup, @"Quick settings route");
+    [_translatePanel close];
     [_settings performClick:nil];
-    NSCAssert(_setup && !_sheet && _window.contentView == _setup, @"Gear must open settings directly");
+    NSCAssert(_setup && !_packWindow && _window.contentView == _setup &&
+              _setup.bounds.size.height == 424, @"Gear must open settings directly");
     [_window performClose:nil];
     NSCAssert(NSApp.activationPolicy == NSApplicationActivationPolicyAccessory, @"Dock icon after close");
 #if TV_SPARKLE

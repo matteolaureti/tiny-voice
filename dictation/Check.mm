@@ -1,4 +1,5 @@
 #import "Engine.h"
+#import "ModelData.h"
 #include <cassert>
 int main(int argc, char **argv) {
     @autoreleasepool {
@@ -32,7 +33,7 @@ int main(int argc, char **argv) {
         assert(![engine finish].length && !engine.failure && !engine.selected && engine.samples == 144000);
         if (argc > 1 && !strcmp(argv[1], "--network")) {
             __block BOOL done = NO;
-            [packs download:de
+            [packs download:de transfer:[ModelTransfer new]
                  completion:^(NSString *error) {
                    if (error)
                        NSLog(@"%@", error);

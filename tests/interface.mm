@@ -3,6 +3,7 @@
 #import "../dictation/Packs.h"
 #import "../dictation/Setup.h"
 #import "../dictation/TranslatePanel.h"
+#import "../dictation/Downloads.h"
 #import "../dictation/Library.h"
 #import "../dictation/Strings.h"
 #import <ImageIO/ImageIO.h>
@@ -208,14 +209,167 @@ static void checkLibrary(NSString *theme) {
     [library.window close];
     assert([NSFileManager.defaultManager removeItemAtURL:dir error:nil]);
 }
+// Keep the transport open until the test finishes navigating. No network
+// requests, global shortcuts or real user preferences in the interface suite.
+@interface DelayedPacks : TranslationPacks
+@property(copy) DownloadCompletion finish;
+@property ModelTransfer *transfer;
+@property NSArray *pair;
+@property NSArray *installed;
+@property NSUInteger starts;
+@end
+@implementation DelayedPacks
+- (void)installFrom:(NSString *)source to:(NSString *)target transfer:(ModelTransfer *)transfer
+         completion:(DownloadCompletion)finish {
+    assert(!_finish);
+    _starts++;
+    _transfer = transfer;
+    _transfer.totalBytes = 10 * 1024 * 1024;
+    _pair = @[source,target];
+    _finish = [finish copy];
+}
+- (BOOL)installedFrom:(NSString *)source to:(NSString *)target {
+    return [_installed isEqual:@[source,target]];
+}
+- (NSArray *)directions {
+    return _installed ? @[[_installed componentsJoinedByString:@"-"]] : @[];
+}
+- (void)complete:(NSString *)error {
+    DownloadCompletion callback = _finish;
+    _finish = nil;
+    if (!error) _installed = _pair;
+    callback(error);
+}
+@end
 @interface TranslatePanel (Test)
 - (NSEvent *)captureKey:(NSEvent *)event;
+- (NSMenu *)directionMenu;
 @end
+static void click(NSControl *control) {
+    assert(control && control.enabled);
+    assert([control sendAction:control.action to:control.target]);
+}
+static NSButton *pairButton(TranslatePanel *panel, NSArray *pair) {
+    NSScrollView *list = [panel valueForKey:@"scroll"];
+    for (NSView *child in [list.documentView subviews]) {
+        if (![child isKindOfClass:NSButton.class]) continue;
+        NSButton *button = (NSButton *)child;
+        if ([[button.cell representedObject] isEqual:pair]) return button;
+    }
+    return nil;
+}
+static void checkDownloads(TranslatePanel *panel, DelayedPacks *packs, NSString *theme) {
+    NSPopUpButton *target = [panel valueForKey:@"target"];
+    NSPopUpButton *quick = [panel valueForKey:@"quickTarget"];
+    NSSegmentedControl *tabs = [panel valueForKey:@"tabs"];
+    NSSwitch *toggle = [panel valueForKey:@"quickEnabled"];
+    NSButton *keys = [panel valueForKey:@"quickShortcut"];
+    assert(quick.numberOfItems == 82 && toggle.state && !panel.canTranslate);
+    assert([keys.title isEqual:VoiceShortcut::translationDefault().title()]);
+    [quick selectItemAtIndex:[quick indexOfItemWithRepresentedObject:@"it"]];
+    click(quick);
+    assert([target.selectedItem.representedObject isEqual:@"it"]);
+    NSMenu *menu = [panel directionMenu];
+    NSInteger first = [menu indexOfItemWithRepresentedObject:@[@"en",@"it"]];
+    assert(first >= 0);
+    click(pairButton(panel,@[@"en",@"it"]));
+    assert(packs.starts == 1 && [packs.pair isEqual:(@[@"en",@"it"])]);
+    assert([pairButton(panel,@[@"en",@"it"]).title isEqual:TV(@"Cancel")]);
+    assert(pairButton(panel,@[@"pt",@"it"]).enabled);
+    assert(target.enabled && quick.enabled && tabs.enabled && toggle.enabled);
+    assert([[panel valueForKey:@"manage"] isEnabled] && ![[panel valueForKey:@"manage"] isHidden]);
+    // A stale menu item must not enqueue the same pair twice.
+    [menu performActionForItemAtIndex:first];
+    assert(packs.starts == 1);
+    [packs.transfer setValue:@(5*1024*1024) forKey:@"completed"];
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3];
+    while (![[[panel valueForKey:@"rowProgress"] stringValue] containsString:@"50%"] && deadline.timeIntervalSinceNow > 0) {
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.05]];
+    }
+    assert([[[panel valueForKey:@"rowProgress"] stringValue] containsString:@"50%"]);
+    assert([[[panel valueForKey:@"quickHint"] stringValue] containsString:@"50%"]);
+    checkLabels(panel.quickControls);
+    checkLabels(panel.window.contentView);
+    snapshot(panel.quickControls, [theme stringByAppendingString:@"-quick-progress"]);
+    snapshot(panel.window.contentView, [theme stringByAppendingString:@"-translation-progress"]);
+    tabs.selectedSegment = 1;
+    click(tabs);
+    assert(![[panel valueForKey:@"rows"] count] && ![[panel valueForKey:@"cancel"] isHidden]);
+    toggle.state = NSControlStateValueOff;
+    click(toggle);
+    assert(![[panel valueForKey:@"enabled"] state]);
+    [target selectItemAtIndex:[target indexOfItemWithRepresentedObject:@"en"]];
+    click(target);
+    assert([quick.selectedItem.representedObject isEqual:@"en"] && tabs.selectedSegment == 0);
+    assert([[[panel valueForKey:@"quickHint"] stringValue] containsString:@"EN → IT"]);
+    NSMenu *other = [panel directionMenu];
+    NSInteger second = [other indexOfItemWithRepresentedObject:@[@"it",@"en"]];
+    NSInteger third = [other indexOfItemWithRepresentedObject:@[@"pt",@"en"]];
+    assert(second >= 0 && third >= 0);
+    [other performActionForItemAtIndex:second];
+    [other performActionForItemAtIndex:third];
+    assert(packs.starts == 1 && !packs.transfer.cancelled);
+    NSMenu *queued = [panel directionMenu];
+    [queued performActionForItemAtIndex:[queued indexOfItemWithRepresentedObject:@[@"pt",@"en"]]];
+    [panel close];
+    assert(!packs.transfer.cancelled);
+    [packs complete:nil];
+    assert(packs.starts == 2 && [packs.pair isEqual:(@[@"it",@"en"])] && !panel.canTranslate);
+    assert([quick.itemArray.firstObject.representedObject isEqual:@"it"] && [quick itemAtIndex:1].isSeparatorItem);
+    assert([quick.selectedItem.representedObject isEqual:@"en"]);
+    click(pairButton(panel,@[@"it",@"en"]));
+    assert(packs.transfer.cancelled);
+    [packs complete:TV(@"Cancelled")];
+    assert(packs.starts == 2 && [[panel valueForKey:@"cancel"] isHidden]);
+    [other performActionForItemAtIndex:second];
+    [packs complete:TV(@"Download unavailable")];
+    assert(!panel.canTranslate && [[[panel valueForKey:@"notice"] stringValue] containsString:TV(@"Download unavailable")]);
+    [quick selectItemAtIndex:[quick indexOfItemWithRepresentedObject:@"it"]];
+    click(quick);
+    assert(panel.canTranslate && [target.selectedItem.representedObject isEqual:@"it"]);
+    checkLabels(panel.quickControls);
+    snapshot(panel.quickControls, [theme stringByAppendingString:@"-quick-off"]);
+    click(keys);
+    assert(panel.recording && !toggle.enabled);
+    [panel captureKey:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+        modifierFlags:NSEventModifierFlagOption timestamp:0 windowNumber:0 context:nil characters:@"b"
+        charactersIgnoringModifiers:@"b" isARepeat:NO keyCode:kVK_ANSI_B]];
+    assert(!panel.recording && [keys.title isEqual:[[panel valueForKey:@"shortcut"] title]]);
+    assert([keys.title isEqual:(VoiceShortcut{kVK_ANSI_B, optionKey}.title())]);
+    click(keys);
+    [panel captureKey:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+        modifierFlags:0 timestamp:0 windowNumber:0 context:nil characters:@"\e"
+        charactersIgnoringModifiers:@"\e" isARepeat:NO keyCode:kVK_Escape]];
+    assert(!panel.recording && toggle.enabled);
+    [panel setControlsEnabled:NO];
+    assert(!toggle.enabled && !keys.enabled && !quick.enabled && !target.enabled);
+    [panel setControlsEnabled:YES];
+    assert(toggle.enabled && keys.enabled && quick.enabled && target.enabled);
+    toggle.state = NSControlStateValueOn;
+    click(toggle);
+    assert([[panel valueForKey:@"enabled"] state]);
+    click(keys);
+    [panel captureKey:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+        modifierFlags:NSEventModifierFlagOption|NSEventModifierFlagControl timestamp:0 windowNumber:0
+        context:nil characters:@"d" charactersIgnoringModifiers:@"d" isARepeat:NO keyCode:kVK_ANSI_D]];
+    assert(!panel.recording && toggle.state && [keys.title isEqual:(VoiceShortcut{kVK_ANSI_B, optionKey}.title())]);
+    assert([[[panel valueForKey:@"quickHint"] stringValue] isEqual:TV(@"Shortcut in use. Try another.")]);
+    click(keys);
+    NSEventModifierFlags chord[] = {NSEventModifierFlagControl | NSEventModifierFlagShift, NSEventModifierFlagControl};
+    for (NSEventModifierFlags flags : chord) {
+        [panel captureKey:[NSEvent keyEventWithType:NSEventTypeFlagsChanged location:NSZeroPoint
+            modifierFlags:flags timestamp:0 windowNumber:0 context:nil characters:@""
+            charactersIgnoringModifiers:@"" isARepeat:NO keyCode:kVK_Shift]];
+    }
+    assert(!panel.recording && [keys.title isEqual:(VoiceShortcut{VoiceShortcut::modifiersOnly,controlKey|shiftKey}.title())]);
+    checkLabels(panel.quickControls);
+    snapshot(panel.quickControls, [theme stringByAppendingString:@"-quick-on"]);
+}
 static void checkTranslation(NSString *theme) {
     NSString *domain = NSUUID.UUID.UUIDString;
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:domain];
     NSURL *base = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:domain];
-    TranslationPacks *packs = [[TranslationPacks alloc] initWithManifest:@"dictation/translate.json" base:base];
+    DelayedPacks *packs = [[DelayedPacks alloc] initWithManifest:@"dictation/translate.json" base:base];
     TranslatePanel *panel = [[TranslatePanel alloc] initWithPacks:packs defaults:defaults];
     panel.window.appearance = [NSAppearance appearanceNamed:theme];
     [panel refreshWithLanguages:@[@"en",@"it",@"pt",@"es"] enabled:NO];
@@ -223,6 +377,7 @@ static void checkTranslation(NSString *theme) {
     panel.apply = ^BOOL(VoiceShortcut choice, BOOL enabled) {
         if (choice.conflicts(VoiceShortcut{})) return NO;
         choice.save(defaults,true);
+        [defaults setBool:enabled forKey:@"TranslateEnabled"];
         active = enabled;
         return YES;
     };
@@ -246,6 +401,11 @@ static void checkTranslation(NSString *theme) {
     assert(active);
     checkLabels(panel.window.contentView);
     snapshot(panel.window.contentView, [theme stringByAppendingString:@"-translation"]);
+    NSWindow *home = [[NSWindow alloc] initWithContentRect:panel.quickControls.bounds styleMask:NSWindowStyleMaskBorderless
+        backing:NSBackingStoreBuffered defer:NO];
+    home.appearance = panel.window.appearance;
+    home.contentView = panel.quickControls;
+    checkDownloads(panel,packs,theme);
     [target selectItemAtIndex:[target indexOfItemWithRepresentedObject:@"zh"]];
     [target sendAction:target.action to:target.target];
     assert([[defaults stringForKey:@"TranslateTarget"] isEqual:@"zh"] && [[panel valueForKey:@"rows"] count] == 4);
@@ -254,6 +414,9 @@ static void checkTranslation(NSString *theme) {
     NSSegmentedControl *tabs = [panel valueForKey:@"tabs"];
     tabs.selectedSegment = 1;
     [tabs sendAction:tabs.action to:tabs.target];
+    assert([[panel valueForKey:@"rows"] isEqual:(@[@[@"en",@"it"]])]);
+    packs.installed = nil;
+    [panel refreshWithLanguages:@[@"zh-Hans",@"ja",@"yue"] enabled:YES];
     assert(![[panel valueForKey:@"rows"] count]);
     checkLabels(panel.window.contentView);
     [panel close];
