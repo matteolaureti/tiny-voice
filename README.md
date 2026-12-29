@@ -5,10 +5,10 @@
 <p align="center"><strong>Hold to dictate or double-tap to go hands-free.</strong><br>
 Dictate in 75 languages and variants. Translate into 82 languages on your Mac.</p>
 
-<p align="center"><a href="../../releases/download/v0.8.0/Tiny-Voice-0.8.0-arm64.zip"><strong>Download for Mac · 41.5 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.8.0/Tiny-Voice-0.8.0-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.8.0">Release notes</a><br>
+<p align="center"><a href="../../releases/download/v0.9.0/Tiny-Voice-0.9.0-arm64.zip"><strong>Download for Mac · 41.6 MB</strong></a> &nbsp; · &nbsp; <a href="../../releases/download/v0.9.0/Tiny-Voice-0.9.0-arm64.dmg">DMG</a> &nbsp; · &nbsp; <a href="../../releases/tag/v0.9.0">Release notes</a><br>
 Apple Silicon · macOS 15+ · Free and open source</p>
 
-| **76.7× real time** | **106 MB of RAM** | **82.6 MB on disk** |
+| **76.7× real time** | **106 MB of RAM** | **82.7 MB on disk** |
 | :---: | :---: | :---: |
 | 44 files · Auto · M1 | Dictation only · M1 | 4 speech languages included |
 
@@ -86,7 +86,7 @@ the speaker, language and microphone.
 
 **🇬🇧 English · 🇪🇸 Spanish · 🇮🇹 Italian · 🇵🇹 Portuguese**
 
-The app occupies 45.7 MB, including a compressed copy of the starter pack.
+The app occupies 45.8 MB, including a compressed copy of the starter pack.
 On first launch it expands that pack locally. Add only the languages you use
 from **Settings → Language**. Most packs take 30–40 MB to download.
 Installing all 38 packs would take 1.56 GB for the models alone.
