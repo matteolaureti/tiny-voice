@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1200 675" role="img">
+<title>Time to final text</title>
+<desc>Median after simulated release · 44 clips · M1. Tiny Voice 124 ms. Tiny Voice · 200 ms wait 313 ms. Parakeet V3 490 ms.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    .card { fill: #111c30 }
+    .ink { fill: #edf4ff }
+    .muted { fill: #abbdd8 }
+    .accent { fill: #70bdff }
+    .track { fill: #2b3d58 }
+  }
+</style>
+<rect x="0" y="0" width="1200" height="675" rx="30" class="card" fill="#f5f8ff" />
+<text x="60" y="99.097" text-anchor="start" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="61">Time to final text</text>
+<text x="60" y="162" text-anchor="start" class="muted" fill="#455c80" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="40">Median after simulated release · 44 clips · M1</text>
+<text x="60" y="246.972" text-anchor="start" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="50">Tiny Voice</text>
+<text x="1140" y="249.136" text-anchor="end" class="accent" fill="#204cdf" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="54">124 ms</text>
+<rect x="60" y="273.677" width="1080" height="28.663" rx="9" class="track" fill="#cddaf0" />
+<rect x="60" y="273.677" width="273.306" height="28.663" rx="9" class="accent" fill="#204cdf" />
+<text x="60" y="390.289" text-anchor="start" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="50">Tiny Voice · 200 ms wait</text>
+<text x="1140" y="392.453" text-anchor="end" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="54">313 ms</text>
+<rect x="60" y="416.994" width="1080" height="28.663" rx="9" class="track" fill="#cddaf0" />
+<rect x="60" y="416.994" width="689.878" height="28.663" rx="9" class="muted" fill="#455c80" />
+<text x="60" y="533.606" text-anchor="start" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="50">Parakeet V3</text>
+<text x="1140" y="535.77" text-anchor="end" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="54">490 ms</text>
+<rect x="60" y="560.31" width="1080" height="28.663" rx="9" class="track" fill="#cddaf0" />
+<rect x="60" y="560.31" width="1080" height="28.663" rx="9" class="muted" fill="#455c80" />
+</svg>

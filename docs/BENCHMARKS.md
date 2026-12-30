@@ -1,386 +1,264 @@
-# Tiny Voice benchmarks on Apple M1
+# Tiny Voice 0.9.1 on Apple M1
 
-**16 min 5 s of recorded speech took 12.58 s to process** with automatic
-language detection. That's the median of five warm runs on a MacBook Air
-M1 with 8 GB of memory. Each test below answers a different question.
+**Tiny Voice finished sooner after simulated key release on all 44 recordings.**
+With whole files, Tiny Voice and Parakeet V3 took almost the same time.
+The tests measure recognition up to final text, before insertion into another app.
 
-| What we measured | Result | Test |
-| --- | ---: | --- |
-| [File throughput](#file-recognition) | **76.7×** real time | 44 recordings, one at a time |
-| [Word error rate](#word-errors) | **5.60%** | 1,875 reference words |
-| [Time to final text](#shortcut-release) | **393 ms** | 8 simulated releases at normal speed |
-| [Language detection](#detection-and-file-throughput) | **12/12** | 3 synthetic clips in each of 4 languages |
-| [App footprint](#memory-and-disk-use) | **106.2 MB** | Installed app open, one snapshot |
+| What we measured | Tiny Voice | Parakeet V3 |
+| --- | ---: | ---: |
+| [Median wait after release](#shortcut-release) | **124 ms** | 490 ms |
+| [Median with the same 200 ms wait](#how-much-does-silence-matter) | **313 ms** | 490 ms |
+| [Time to transcribe 16 min 5 s of files](#file-recognition) | **11.57 s** | 11.64 s |
+| [Warm file speed](#file-recognition) | **83.4×** | 82.9× |
+| [Word error rate on whole files](#word-errors) | **5.44%** | 6.35% |
 
-## Dictate & Translate beta
+[Beam widths](#why-beam-8) · [Translation](#dictate--translate-beta) ·
+[Memory](#memory-and-disk-use) · [Method](#test-conditions) ·
+[Aggregate data](benchmarks/tiny-voice-0.9.1-m1.csv) · [Earlier tests](BENCHMARKS-ARCHIVE.md)
 
-These are development checks for 0.9.0. They use synthetic inputs, separate
-from the older dictation benchmarks below. They test delivery and preservation
-of selected strings. They cannot establish general translation accuracy.
+We ran one engine at a time on an **8 GB MacBook Air M1**. The private development
+set contains 44 Italian recordings and 1,875 reference words. We left automatic
+language detection on. Tiny Voice picked Italian for all 44. This test covers one
+language, and macOS often reported memory pressure. See the [earlier multilingual
+checks](BENCHMARKS-ARCHIVE.md#multilingual-starter-pack) for separate synthetic tests.
 
-### From simulated release to translated text
+## Shortcut release
 
-On an M1 MacBook Air with 8 GB of memory and macOS 27.2.1, the isolated
-Sparkle test app replayed one short Italian clip generated with the Alice
-system voice at normal speed. The source language was detected automatically.
-We started a new process for each replay and alternated which mode ran first.
-The translation model could load while the audio played. The app confirmed
-the Italian → English direction was ready before release in all three trials.
+We replayed audio at normal speed and simulated letting go 200 ms before the
+end of each recording. The clock stopped when the recognizer returned final
+text. It excludes the physical keyboard, microphone, interface, personal
+dictionary, history, clipboard and paste. P90 is the time by which at least
+90% of replays finished.
 
-| Mode | Three runs from release | Median | Peak memory range |
-| --- | --- | ---: | ---: |
-| TinyASR Beam 8 | 285, 299, 282 ms | 285 ms | 151–153 MB |
-| TinyASR Beam 8 + TinyTranslate Beam 2 | 398, 1,085, 351 ms | 398 ms | 212–217 MB |
+| Recognition path | Median | P90 | Under 250 ms | Word errors | WER |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tiny Voice, Beam 8 with captions | **124 ms** | 312 ms | 32/44 | 104 | 5.55% |
+| Tiny Voice, fixed 200 ms wait | 313 ms | 353 ms | 2/44 | 102 | 5.44% |
+| Parakeet V3 via FluidAudio | 490 ms | 1,888 ms | 0/44 | 117 | 6.24% |
 
-The timer includes the audio tail and stops at the completed text. It excludes
-microphone startup and pasting. Memory is the process peak reported by
-`/usr/bin/time -l`, in decimal MB. Background load varied. Three repeats of
-one sentence give a sense of the extra work, with too little data to predict
-latency for a different speaker, language, machine or length of dictation.
-The slower trial is included. Longer translations generate more tokens.
+Tiny Voice’s default median was **74.6% lower** than V3’s. Subtracting the
+two times for each recording first gives a median saving of **354 ms**
+(95% bootstrap interval 327–416 ms). These calculations answer different
+questions. The median of paired differences need not equal the difference
+between two medians.
 
-### Protected terms
+| Recording length | Clips | Tiny Voice median | V3 median | Median paired saving |
+| --- | ---: | ---: | ---: | ---: |
+| Up to 10 s | 10 | 73 ms | 402 ms | 323 ms |
+| Over 10 s through 30 s | 26 | 139 ms | 494 ms | 354 ms |
+| Over 30 s | 8 | 130 ms | 1,163 ms | 1,049 ms |
 
-We ran 16 synthetic cases in all 20 directed pairs among English, Italian,
-Spanish, Mandarin and Japanese. Of the 320 translation attempts, 240 had
-specific literal requirements, including email addresses, links, version
-numbers, filenames, product names and dictionary phrases. The app returned
-237 of these, retaining all 511 expected occurrences in those results.
-The other three were withheld because a protected item was missing or joined
-to another word. The 80 cases without specified literal requirements returned
-text. Correct strings can still appear in a mistranslation.
+The groups are small. Longer recordings leave more audio for V3 to process at
+the end and more idle time between requests. Trailing silence also varies.
 
-A separate stress check preserved every identifier in synthetic messages with
-31, 32, 33, 40 and 65 distinct codes. Tiny Voice splits longer inputs at
-sentence boundaries or spaces between protected spans when necessary.
-If a safe split or final validation fails, it keeps the source in the app
-and skips automatic delivery.
+[Release chart](benchmarks/release-latency.png) · [Chart values in ms](benchmarks/release-latency.csv)
 
-To run the public integrity and recovery tests offline, use
-`bash script/test_translation.sh` after setting up the build toolchain.
-Add `--online` to download the English ↔ Italian models into a temporary
-directory, run live decoding and test a synthetic English dictation in the
-isolated app. That command checks functionality. It does not reproduce the
-timing table or the entire multilingual evaluation.
+### How much does silence matter?
 
-## Private recordings · Tiny Voice 0.6.1
+Tiny Voice processes 40 ms chunks as you speak. On 31 recordings it detected
+enough silence to finish without waiting for more audio. On the other 13 it
+collected the final 200 ms. V3 waited the full 200 ms and processed the whole
+recording, with live transcription off as configured in MacParakeet.
 
-We used the app's BeamEngine through Replay on macOS 27.2.1 with the
-four-language starter pack. The 44 private recordings are in Italian
-and total 964.9 seconds. We scored against 1,875 words transcribed by ear.
-We used this set during development, so it measures repeatability on one
-workload. The recordings and transcripts stay private.
+We repeated Tiny Voice with the same fixed wait as V3 and compared it with
+the original 44 isolated V3 results. Tiny Voice still finished first on **44/44**
+clips. The median paired saving fell to **154 ms**. Two normalized transcripts
+changed. The fixed wait removed two errors, both in one recording. All 44
+fixed-wait transcripts matched the whole-file results.
 
-### File recognition
+### Why Beam 8?
 
-We ran `Replay auto batch` in a fresh process for each pass. The runner
-read each 16 kHz mono WAV, started a session, detected the language and
-decoded the complete file with Rust beam width 8. We summed the per-file
-times, excluding app startup, initial model loading, one extra warm-up
-clip and JSON output. We divided 964.9 seconds by this sum for each run.
+Beam width controls how many candidate transcriptions the decoder keeps.
+We replayed each recording twice per configuration, reversing the order on
+the second pass. These are **separate runs** from the isolated comparison.
+Both passes produced the same normalized text for each configuration, so we
+score each recording once.
 
-| Run | CPU idle before | Processing | Real-time multiple | CLI peak memory |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 72.0% | 15.986 s | 60.4× | 389.1 MB |
-| 2 | 77.7% | 12.435 s | 77.6× | 427.1 MB |
-| 3 | 78.7% | 11.487 s | 84.0× | 428.5 MB |
-| 4 | 74.4% | 12.581 s | 76.7× | 425.6 MB |
-| 5 | 77.5% | 14.599 s | 66.1× | 398.4 MB |
+| Tiny Voice | Median | P90 | Under 250 ms | Word errors | WER |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Beam 4 | 113 ms | 305 ms | 64/88 | 113 | 6.03% |
+| Beam 6 | 124 ms | 307 ms | 64/88 | 106 | 5.65% |
+| **Beam 8** | **122 ms** | **320 ms** | **64/88** | **104** | **5.55%** |
+| Beam 8 without captions | 133 ms | 323 ms | 64/88 | 104 | 5.55% |
 
-The Mac ran on AC power. We waited for quieter periods and sampled
-system-wide idle CPU time over the six seconds before each pass. Background
-apps stayed open. The five passes ran separately from MacParakeet. Median
-wall time including startup, the extra clip and output was 13.12 s.
-The peak column measures the entire Replay process with `/usr/bin/time -l`.
-It includes full-file buffers. See [app memory](#memory-and-disk-use) for
-short live replays and the installed app.
+**All four configurations finished under 250 ms on the same 32 recordings**
+in both passes. Beam 4 saved 11.1 ms per recording at the median and added
+nine errors relative to Beam 8. Beam 6 saved 6.3 ms and added two. We averaged
+each recording’s two times before computing paired savings. This explains why
+Beam 6 can save time on individual pairs despite a higher overall median.
 
-**Four of five runs exceeded 66×**, the rounded result from the earlier
-[four-language test](#detection-and-file-throughput). At exactly 66× the
-same duration would take 14.62 s. The median here was 2.04 s shorter.
-Clip lengths, languages and system load differed between tests. The gap
-does not measure a software update.
+With Beam 8, captions appeared before release in 88/88 replays. Turning them
+off produced identical final text. Beam 8 with captions remains the default.
 
-[Run chart](benchmarks/throughput.png) · [Chart data](benchmarks/throughput.csv)
+### Why use isolated runs?
+
+| Protocol | Trials per engine | Tiny Voice Beam 8 median | V3 median |
+| --- | ---: | ---: | ---: |
+| One engine loaded at a time, normal playback | 44 | 124 ms | 490 ms |
+| Five configurations in rotation, normal playback | 88 | 122 ms | 2,437 ms |
+| Consecutive V3 requests without the idle prefix | 88 | — | 425 ms |
+
+The rotation left long gaps between V3 requests. Two took over 45 seconds.
+We retained both in that series. We then isolated the engines to reduce the
+gap between requests. We ran 22 recordings with Tiny Voice, all 44 with V3
+and the other 22 with Tiny Voice, keeping the same clip order for each engine.
+
+The last control removed idle time before release but kept V3’s 200 ms wait.
+The V3 P90 was 716 ms in that control and 3,340 ms in rotation. V3 produced
+the same normalized transcripts across all three protocols.
+
+## File recognition
+
+Each engine read the 44 WAV files in sequence, with the models already loaded.
+We rotated configurations over four passes each. Times include reading files
+and recognition. They exclude process startup, model loading, warm-up and
+writing results. We divided **964.9 seconds** of audio by the median pass time.
+
+| Engine | Median | Real time | Range | Word errors | WER |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tiny Voice Beam 4 | 10.22 s | 94.5× | 9.67–10.91 s | 113 | 6.03% |
+| Tiny Voice Beam 6 | 11.01 s | 87.7× | 10.94–11.22 s | 105 | 5.60% |
+| **Tiny Voice Beam 8** | **11.57 s** | **83.4×** | **11.37–11.60 s** | **102** | **5.44%** |
+| Parakeet V3 | 11.64 s | 82.9× | 11.41–12.31 s | 119 | 6.35% |
+
+**Only 65 ms separated the two main medians** across the entire set, using
+unrounded times. Restricting the comparison to runs without a memory warning
+reverses the order. Beam 8 reached 83.4× in four runs and V3 reached 83.9× in
+two. We treat file speed as a tie.
+
+[File speed chart](benchmarks/throughput.png) · [Chart values in multiples of real time](benchmarks/throughput.csv)
+
+### Separate check with the public Replay tool
+
+We also tested Tiny Voice alone using the unmodified 0.9.1 Replay tool.
+Each pass started a fresh process with one warm-up clip. The five passes
+reached 86.83×, 85.35×, 84.82×, 85.54× and 84.68× real time. The median was
+**11.31 s (85.35×)**, or 11.63 s including startup, warm-up and output.
+All 220 normalized transcripts matched the Beam 8 file comparison.
+macOS reported memory pressure on all five passes.
+
+The [previous 0.6.1 test](BENCHMARKS-ARCHIVE.md#file-recognition) measured
+76.7×. Background load differed, so the change cannot be attributed to the
+version alone. The comparison with V3 uses only the four rotated passes.
 
 ### Word errors
 
-Automatic detection selected the correct language on all 44 recordings
-in each of the five passes. The word error count stayed at 105.
+We compared each transcript to a human reference. Word error rate (WER)
+counts substitutions, deletions and insertions divided by the total number
+of reference words. Lower is better. The [scoring script](../scripts/benchmark.py)
+normalizes Unicode, case, punctuation, apostrophes and “ok” versus “okay”.
 
-<p align="center"><img src="benchmarks/word-errors.png" width="560" alt="Tiny Voice made 105 word errors and MacParakeet V3 made 119 on 1,875 reference words. Lower is better."></p>
+On whole files, Tiny Voice made **102 errors** and V3 made **119** across
+1,875 words. In the simulated dictation test, the counts were **104 and 117**.
+Tiny Voice can stop early during silence. The V3 dictation path also adds
+500 ms of zero samples to 20 short recordings without a half-second pause.
+Both changes can affect the words that come out.
 
-[Chart data](benchmarks/word-errors.csv)
+On the 44 dictations, Tiny Voice made fewer errors on 16, more on 9 and the
+same number on 19. The WER difference was −0.69 percentage points. The
+95% bootstrap interval of −1.78 to +0.58 points includes zero. This small
+development set cannot establish a general accuracy advantage.
 
-MacParakeet 0.8.10 used the V3 CLI in raw mode, with history and speaker
-detection off. We scored the raw transcript from each file against the
-same references. Every pass returned 119 errors. Both engines received
-the same warm-up clip followed by the same 44 files in the same order.
+[Word error chart](benchmarks/word-errors.png) · [Chart values in errors](benchmarks/word-errors.csv)
 
-| Engine | Passes | Errors per pass | Word error rate |
-| --- | ---: | ---: | ---: |
-| Tiny Voice, automatic | 5 | 105 | 5.60% |
-| MacParakeet V3 | 3 | 119 | 6.35% |
+## Dictate & Translate beta
 
-The scorer case-folds text, normalizes Unicode and apostrophes, treats “okay”
-and “ok” as equivalent, and ignores punctuation outside words. It sums word
-insertions, deletions and substitutions across files and divides by the
-reference word count. A change of 14 errors is 0.75 percentage points on
-this set. No test of statistical significance was performed.
+We replayed the same 44 recordings with automatic detection, captions and
+TinyASR Beam 8. The Italian-to-English translation model was installed and
+warm. TinyTranslate used Beam 2. All 44 source transcripts matched dictation.
 
-### MacParakeet V3 timing
+**43 of 44 recordings returned an English translation.** The app withheld
+one result because a protected term failed validation even after a retry.
+We had no English reference, so this measures delivery and timing only.
 
-We ran these passes after the Tiny Voice tests. For MacParakeet we timed
-the interval from the warm-up JSON file's last write to the final JSON
-file's last write. That includes conversion and output writes. Tiny Voice
-reports internal file times before JSON serialization. Both exclude model
-startup from the warm interval.
-
-| Run | CPU idle before | Warm interval | Real-time multiple | Full command |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 77.8% | 17.930 s | 53.8× | 97.829 s |
-| 2 | 81.7% | 13.461 s | 71.7× | 14.341 s |
-| 3 | 79.6% | 13.202 s | 73.1× | 14.078 s |
-
-The median warm interval was **13.46 s (71.7×)**. Full commands included
-startup and one extra warm-up file. Core ML compilation was observed during
-the first launch. The timing boundaries, test order and background load
-limit comparisons. The observed difference from Tiny Voice's 76.7×
-cannot establish a speed advantage or predict shortcut latency.
-
-### Earlier runs under heavier load
-
-Compilation was running during this earlier session. The two engines
-also overlapped for part of it. The three timed passes per mode ran in
-the order auto, Italian, Italian, auto, Italian, auto.
-
-| Tiny Voice mode | Pass 1 | Pass 2 | Pass 3 | Median | Audio per second |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Automatic | 75.18 s | 78.05 s | 68.81 s | 75.18 s | 12.8× |
-| Italian selected | 43.77 s | 46.66 s | 73.42 s | 46.66 s | 20.7× |
-
-One warm MacParakeet V3 pass took 101.76 s and returned 119 errors
-(6.35% WER). The timing conditions make this a poor baseline for
-estimating an optimization's impact.
-
-### Shortcut release
-
-We replayed the same eight recordings at normal speed (134.2 seconds, 248
-reference words). We ran the default configuration first and then forced a
-full 200 ms tail with preview disabled. The release is simulated 200 ms before
-the file ends. The timer includes any remaining audio wait and final decoding.
-It stops before app insertion. It excludes real microphone, physical key and
-destination app behavior.
-
-| Mode | Median | p90 | Below 250 ms | Word errors |
-| --- | ---: | ---: | ---: | ---: |
-| Adaptive tail and live preview | 393 ms | 714 ms | 4/8 | 11 |
-| Full tail and no preview | 515 ms | 5,284 ms | 0/8 | 11 |
-
-All eight default replays produced a preview before release. Five of eight
-pairs improved. The difference between medians was 122 ms (24%). On this
-small sample the nearest-rank p90 equals the slowest clip. System load varied.
-The combination of fixed test order and two changed settings limits how much
-we can attribute to either optimization.
-
-We also replayed all 44 files with a 10× prefix and the final second at
-real speed. Language detection chose Italian every time. All clips showed
-a preview before release. Median latency was 321 ms, p90 was 596 ms and
-14/44 finished below 250 ms. Word errors totaled 105 (5.60% WER).
-Accelerated playback changes scheduling. These results are useful for
-regression testing and do not predict live latency.
-
-## Multilingual starter pack
-
-We used a MacBook Air M1 with 8 GB of memory and macOS 27.2.1. The tests
-below use automatic language detection and only the four-language pack.
-Storage and app memory measurements below use Tiny Voice 0.6.1 for Apple Silicon.
-
-### Detection and file throughput
-
-We generated three short sentences for each of four macOS voices with
-`say -r 150`. We converted them to 16 kHz mono WAV, interleaved the languages,
-and passed all 12 files to the same process. One English warm-up file was
-excluded from each pass. The command-line runner used the app's BeamEngine
-and decoded each complete file without waiting for playback.
-
-| Voice | Expected language | Distinct clips | Correctly identified in each pass |
-| --- | --- | ---: | ---: |
-| Samantha | English | 3 | 3/3 |
-| Mónica | Spanish | 3 | 3/3 |
-| Luciana | Portuguese | 3 | 3/3 |
-| Alice | Italian | 3 | 3/3 |
-
-The same 56.344 seconds of audio were processed six times in two sessions.
-Elapsed times for the folder were 0.853, 0.873, 0.841, 0.850, 0.838 and
-1.076 seconds. The median was about 0.85 s, or **66× real time**.
-Timing includes WAV reads, language detection and final decoding. It excludes
-model loading, speech synthesis, the warm-up and JSON output.
-
-In the original six passes we counted a match when the selected language
-matched the clip and the transcript was nonempty. This checks language
-selection on 12 synthetic examples. It gives no estimate of word accuracy
-or of detection across the full catalog.
-
-In the follow-up session we regenerated the same 12 examples and ran
-three more passes after the private recordings. All 12 language labels
-matched in each run. Processing took 1.281, 1.034 and 0.960 s, a median
-of **54.5× real time**. CPU idle before these runs ranged from 52.6%
-to 73.0%. The shorter workload and changing background activity make
-this result sensitive to small timing differences.
-
-### Memory and disk use
-
-All MB and GB values use decimal units. We measured the main app process,
-excluding other system processes.
-
-| Measurement | Result | Method |
-| --- | ---: | --- |
-| Standard ZIP / DMG | 41.4 / 42.4 MB | Published asset sizes |
-| Installed app | 45.7 MB | Allocated blocks across regular files, including the compressed starter |
-| Expanded starter | 36.9 MB | Allocated blocks in the working models folder |
-| Standard installation | 82.6 MB | App plus expanded starter, excluding the downloaded installer |
-| Installed app while open | 106.2 MB | Physical footprint snapshot from macOS `footprint` |
-| Installed app high-water mark | 140.0 MB | Peak during the observed process lifetime |
-| Replay test app peak range | 135.9–147.3 MB | Maximum footprint of each isolated process via `/usr/bin/time -l` |
-
-For each memory session, a separate app process replayed the first sentence
-in each language at normal speed (4.4–5.8 seconds per clip). This test bundle
-includes Sparkle and the starter pack, uses an isolated bundle identifier,
-and reads from a file instead of opening the microphone. The measurements
-cover startup, model loading, preview and final decoding.
-
-| Language | Session 1 peak | Session 2 peak |
+| Interval for the 43 returned translations | Median | P90 |
 | --- | ---: | ---: |
-| English | 140.0 MB | 140.3 MB |
-| Spanish | 141.7 MB | 135.9 MB |
-| Portuguese | 146.2 MB | 147.3 MB |
-| Italian | 142.7 MB | 141.1 MB |
+| From final Italian text to English text | 54 ms | 133 ms |
+| From simulated release to English text | **215 ms** | 386 ms |
 
-The observed peaks are not memory limits. Longer clips, other packs and
-different macOS versions can change the result. Across the [catalog](../dictation/packs.json),
-the 38 expanded model files total 1,557,228,979 bytes. Only installed packs
-take up working model space.
+In 28 of 43 successful trials, the translation was ready within 250 ms of
+release. Each interval was timed separately. Adding stage medians would
+give a misleading total.
 
-### Repeat the starter test
+## Memory and disk use
 
-Run from the repository root with the four named macOS voices available
-and only the default pack in the local build's models folder. The script
-creates temporary speech samples, prints aggregate output and cleans up.
+The installed 0.9.1 app occupied **45.8 MB** with a compressed starter model.
+It expanded a **36.9 MB** copy for offline use, bringing the measured total to
+**82.8 MB** before additional packs. Sizes use decimal MB, rounded separately.
 
-```sh
-make replay
-python3 scripts/starter_benchmark.py
-```
+We took six readings of the running menu bar app with `proc_pid_rusage`.
+Its median physical footprint was **148.4 MB**. We left its existing state
+and loaded packs intact.
 
-For app memory measurements, first build the isolated test app with
-`--test-package` as described in [Signing and updates](SIGNING.md), then run
-`python3 scripts/starter_benchmark.py --memory`. This opens the replay app
-four times and may show the live overlay. To inspect the installed app,
-use `footprint -p PID --noCategories -f bytes` with its process ID and read
-`phys_footprint` and `phys_footprint_peak`.
+| Separate test process | Median peak | Observed range |
+| --- | ---: | ---: |
+| Beam 8 with captions, 16 s replay | **167.0 MB** | 162.2–169.4 MB |
+| Same replay with TinyTranslate Beam 2 | **232.5 MB** | 223.5–237.9 MB |
+| Beam 8, 44 whole files and warm-up | **381.8 MB** | 361.5–389.9 MB |
+
+We rotated three fresh processes per condition and measured peak physical
+footprint with `/usr/bin/time -l`. The two dictation tests used the same
+16-second clip at normal speed. The file test includes full-file buffers.
+These process peaks and the running app measurements are separate. Do not
+add them together.
+
+## Test conditions
+
+- **Hardware.** MacBook Air M1, 8 GB, macOS 27.2.1, AC power, 30 December 2026.
+- **Recordings.** 44 distinct mono 16 kHz WAVs, 5.2–103.8 seconds each. The
+  same material was used during development. The recordings, transcripts
+  and individual filenames stay private.
+- **Engines.** Tiny Voice 0.9.1 used the Rust TinyASR decoder and the English,
+  Spanish, Italian and Portuguese starter pack. The comparison used the
+  installed Parakeet V3 Core ML model through FluidAudio 0.17.7 following
+  MacParakeet 0.8.10’s recognition path. Neither engine had a forced language.
+  Normalized file transcripts matched the stock Tiny Voice Replay tool and
+  the MacParakeet command line respectively on all 44 files. We used raw
+  output with history and speaker separation disabled for the latter.
+- **Load.** One inference at a time, at least 60 seconds without user input,
+  nominal thermal state, at least 80% CPU idle before trials and no new swap
+  writes. Median CPU idle before the 440 alternating trials was 85.5% and
+  before the 88 isolated trials it was 85.9%. We required at least 70% idle
+  during playback and 65% in the final two seconds. For whole files we
+  estimated 70% idle after accounting for the measured process.
+- **Memory pressure.** We allowed normal and warning levels because warnings
+  persisted with the CPU idle. Warnings occurred in 398/440 alternating,
+  88/88 isolated, 44/44 fixed-wait and 44/44 translation trials. Swap reads
+  were limited to 64 pages per second on average and 128 pages in the final
+  dictation window. Only five isolated pairs had no swap reads at all.
+- **Retries.** Release scheduling had to be within 20 ms. We repeated 49
+  alternating trials, eight isolated trials, five file passes and two
+  translation trials for load or execution conditions. We kept slow valid
+  trials. After an interruption at 40 fixed-wait replays, we ran the four
+  remaining recordings once.
+- **Statistics.** P90 uses nearest rank rounded up. The exploratory 95%
+  intervals use 20,000 paired bootstrap resamples by recording, keeping
+  repeated runs of a recording together.
 
 ## Run a local benchmark
 
-Build Replay with `make replay`. Put your own 16 kHz mono WAV files outside
-the repository. To score accuracy, add a UTF-8 reference file beside each WAV,
-for example `clip.txt` for `clip.wav`. Omit `--references` for time-only tests.
-
-```sh
-python3 scripts/benchmark.py /path/to/wavs --warmup /path/to/warmup.wav --references
-python3 scripts/benchmark.py /path/to/wavs --warmup /path/to/warmup.wav --language it --references
-python3 scripts/benchmark.py /path/to/wavs --speed 1 --references
-TV_FULL_TAIL=1 TV_NO_LIVE=1 python3 scripts/benchmark.py /path/to/wavs --speed 1 --references
-```
-
-The Python wrapper reads the runner's output in memory and prints aggregate
-results. Replay by itself prints transcripts and basenames. Avoid posting raw
-output in issues. For measurable comparisons, match the machine, language
-pack, audio, warm-up, playback rate and background load across runs.
-
----
-
-## Earlier development measurements
-
-These are historical development measurements on a MacBook Air with an Apple
-M1 and 8 GB of memory. They predate the public 0.6 source snapshot. The
-private Italian development set contained 44 recordings, 964.9 seconds of
-audio and 1,875 reference words. We used the same recordings while developing
-the engine. Results may change on new speakers, languages, hardware or workloads.
-Recordings, file names and transcripts remain private.
-
-### Accuracy and recorded-file throughput
-
-Each time below is the median folder processing time across four warm runs.
-Speed is audio duration divided by processing time. A higher multiple means
-faster processing. Setup and the warm-up recording were excluded.
-
-The CLI timing boundaries differed. The baseline Rust and first tuned serial
-run summed internal file timings. Other Rust runs included JSON serialization.
-MacParakeet V3 ran in raw mode with history and diarization disabled, including
-conversion and output writes. Treat small time differences as approximate.
-
-| Engine and workload | Time | Speed | Word errors | WER |
-| --- | ---: | ---: | ---: | ---: |
-| TinyASR Rust beam 8, initial serial implementation | 17.16 s | 56.2× | 105 | 5.60% |
-| TinyASR Rust beam 8, tuned serial implementation | 19.72 s | 48.9× | 105 | 5.60% |
-| MacParakeet V3 CLI, serial | 18.88 s | 51.1× | 119 | 6.35% |
-| TinyASR Rust beam 8, four concurrent files | 12.22 s | 78.9× | 105 | 5.60% |
-
-Word error rate counts substitutions, insertions and deletions relative to the
-reference, ignoring case and punctuation around words. The Rust variants
-produced identical transcripts on all 44 recordings. The tuned serial version
-was slower on the folder despite changes to scratch memory reuse and beam
-scoring. Timing varied substantially between runs. Four concurrent files
-improved throughput in a separate batch experiment. The app handles one
-dictation at a time.
-
-In the 0.3 replay test, automatic language selection identified Italian on all
-44 clips. The streaming engine also made 105 errors. Its normalized text matched
-the fixed-language, full-file Rust output on 43 of 44 clips. These counts
-cannot establish a general accuracy advantage over Parakeet.
-
-### How long after releasing the shortcut?
-
-We simulated release 200 ms before the end of each recording. The clock stops
-when the final transcript is ready. This includes any captured tail and final
-decoding. Keyboard delivery, live microphone overhead, rendering and insertion
-in the destination app are outside this measurement.
-
-| Replay on eight clips | Median | Under 250 ms |
-| --- | ---: | ---: |
-| 0.2, fixed tail, preview off, 6× prefix | 348 ms | 0/8 |
-| 0.3, adaptive tail, preview on, 6× prefix | 214 ms | 5/8 |
-| 0.3, adaptive tail, preview on, fully real time | 344 ms | 2/8 |
-
-The paired experiment alternated version order in groups of two and played the
-last second at real speed. The median fell by 134 ms (39%). Only five of the
-eight pairs improved. The experiment changed both tail handling and preview.
-It cannot isolate the effect of either change.
-
-At real speed, all eight clips showed a preview before release. The nearest-rank
-90th percentile was 1,889 ms, the maximum for eight samples. System load varied
-and included other builds. Sub-250 ms delivery is not guaranteed. We did not
-measure equivalent end-to-end shortcut latency for MacParakeet V3.
-
-### Inspect individual results
-
-Use a private 16 kHz mono WAV with approximately 200 ms of trailing silence.
-The following commands run the current engine with the default starter pack.
+Use the [build prerequisites](GUIDE.md#build-from-source). Prepare mono 16 kHz
+WAV files outside the repository. For scoring, place a matching UTF-8 text
+file beside each WAV, such as `clip.txt` for `clip.wav`. Omit `--references` for
+timing alone. Keep the warm-up file outside the scored folder.
 
 ```sh
 make replay
-.build/Replay auto 1 /path/to/clip.wav
-TV_FULL_TAIL=1 TV_NO_LIVE=1 .build/Replay auto 1 /path/to/clip.wav
+
+# Whole files with automatic language detection and one warm-up
+python3 scripts/benchmark.py /path/to/wavs --warmup /path/to/warmup.wav --references
+
+# Simulated shortcut releases at normal speed
+python3 scripts/benchmark.py /path/to/wavs --speed 1 --references
+
+# Same test with a fixed 200 ms wait and captions still on
+TV_FULL_TAIL=1 python3 scripts/benchmark.py /path/to/wavs --speed 1 --references
 ```
 
-The first argument selects automatic detection or a language code such as
-`it`. The second controls the playback speed of the prefix. Use 1 for a
-real-time run. The two environment variables force a full tail and turn off
-preview in the current implementation. They do not reconstruct older releases.
+The wrapper prints aggregate metrics. Running Replay directly prints names
+and transcripts. Keep those private. The commands exercise Tiny Voice’s
+default Beam 8 on your own audio. The private comparison harness, V3 model
+and development recordings are outside this repository.
 
-Each JSON line includes `key_ms` from simulated release, `tail_ms` waiting
-for audio, `after_ms` for remaining processing, and the number of draft
-updates in `partials`. It also includes the filename and text. Share only
-aggregated measurements. Record the machine, build, input language, pack,
-sample count and playback speed when comparing runs.
+[Download the aggregate CSV](benchmarks/tiny-voice-0.9.1-m1.csv) ·
+[Return to Tiny Voice](../README.md)

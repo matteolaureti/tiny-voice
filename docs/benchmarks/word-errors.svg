@@ -1,14 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="600" viewBox="0 0 1200 600" role="img">
-<title>Word errors on 44 clips</title>
-<rect x="0" y="0" width="1200" height="600" rx="0" fill="#f5f8ff"/>
-<text x="60" y="100.119144" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="62.0466">Word errors on 44 clips</text>
-<text x="60" y="159" text-anchor="start" fill="#455c80" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="40">1,875 words · Lower is better</text>
-<text x="60" y="260.28509681443296" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="61.2">Tiny Voice</text>
-<text x="1140" y="262.78205681443296" text-anchor="end" fill="#204cdf" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="68.54400000000001">105</text>
-<rect x="60" y="290.7738417525773" width="1080" height="35.8413544329897" rx="4" fill="#cddaf0"/>
-<rect x="60" y="290.7738417525773" width="952.9411764705882" height="35.8413544329897" rx="4" fill="#204cdf"/>
-<text x="60" y="439.4918689793814" text-anchor="start" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="61.2">MacParakeet V3</text>
-<text x="1140" y="441.9888289793814" text-anchor="end" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="68.54400000000001">119</text>
-<rect x="60" y="469.9806139175258" width="1080" height="35.8413544329897" rx="4" fill="#cddaf0"/>
-<rect x="60" y="469.9806139175258" width="1080" height="35.8413544329897" rx="4" fill="#455c80"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1200 600" role="img">
+<title>Word errors in full files</title>
+<desc>44 files · 1,875 reference words. Tiny Voice 102 · 5.44%. Parakeet V3 119 · 6.35%.</desc>
+<style>
+  @media (prefers-color-scheme: dark) {
+    .card { fill: #111c30 }
+    .ink { fill: #edf4ff }
+    .muted { fill: #abbdd8 }
+    .accent { fill: #70bdff }
+    .track { fill: #2b3d58 }
+  }
+</style>
+<rect x="0" y="0" width="1200" height="600" rx="30" class="card" fill="#f5f8ff" />
+<text x="60" y="100.119" text-anchor="start" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="62">Word errors in full files</text>
+<text x="60" y="162" text-anchor="start" class="muted" fill="#455c80" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="43">44 files · 1,875 reference words</text>
+<text x="60" y="260.285" text-anchor="start" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="53">Tiny Voice</text>
+<text x="1140" y="262.782" text-anchor="end" class="accent" fill="#204cdf" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="56">102 · 5.44%</text>
+<rect x="60" y="290.774" width="1080" height="35.841" rx="9" class="track" fill="#cddaf0" />
+<rect x="60" y="290.774" width="925.714" height="35.841" rx="9" class="accent" fill="#204cdf" />
+<text x="60" y="439.492" text-anchor="start" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="400" font-size="53">Parakeet V3</text>
+<text x="1140" y="441.989" text-anchor="end" class="ink" fill="#0d2044" font-family="Arial, sans-serif" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="56">119 · 6.35%</text>
+<rect x="60" y="469.981" width="1080" height="35.841" rx="9" class="track" fill="#cddaf0" />
+<rect x="60" y="469.981" width="1080" height="35.841" rx="9" class="muted" fill="#455c80" />
 </svg>
